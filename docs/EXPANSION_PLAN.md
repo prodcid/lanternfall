@@ -1,7 +1,9 @@
 # LANTERNFALL — Endgame Expansion Plan
 ### The Forgotten Depths · Relics · World Mastery
 
-Status: **steps 1–2 built (2026-12-06)** — `tools/patch_prog.py`, `tools/patch_mastery.py`. Step 3 built (2026-12-06) — `tools/patch_relic.py`: Ember Core, Windheart, Soul Anchor, Chainkeeper; Skyhook + Thermal synergies; Forge is a tab on the Charm Smith (camp label now SMITH & FORGE). Next: step 4 (Depths engine).
+Status: **steps 1–2 built (2026-12-06)** — `tools/patch_prog.py`, `tools/patch_mastery.py`. Step 3 built (2026-12-06) — `tools/patch_relic.py`: Ember Core, Windheart, Soul Anchor, Chainkeeper; Skyhook + Thermal synergies; Forge is a tab on the Charm Smith (camp label now SMITH & FORGE). Step 4 built (2026-12-06) — `tools/patch_depths.py`: seeded 7-layer map (6 + guardian), 12 hand-painted rooms with a build-time completability check (`reach()`), keys + vault seals, merchant + shrine events, haul banking (death/abandon keeps 50%, insurance keeps 100%), THE HOLLOW WARDEN (hit only when lit or after its dive). Entry: ENDLESS & DEPTHS well -> FORGOTTEN DEPTHS button; needs flare + hook. Next: step 5 (Depths co-op).
+
+Step 4 notes: only 11 non-guardian rooms, so a run can repeat rooms — step 6's rooms fix that. Co-op guests are told the host went into the Depths and stay put until step 5. Pacing/difficulty not human-tested.
 
 Step 3 notes: glide has no duration in this game, so Windheart changes glide *fall speed* (I −35%, Soar −70%) rather than glide time. Soul Anchor IIa is LAST LIGHT (also saves a killing blow) instead of the plan's ally Tether. Chainkeeper IIb is REEL (instant re-grab) and III is +60% range; mid-swing chaining is deferred.
 

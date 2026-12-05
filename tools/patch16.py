@@ -187,6 +187,8 @@ import patch_mastery
 patch_mastery.apply(rep)
 import patch_relic
 patch_relic.apply(rep)
+import patch_depths
+patch_depths.apply(rep)
 
 open(dst, 'w', encoding='utf8').write(s)
 print('ok', len(s))

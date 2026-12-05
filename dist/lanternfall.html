@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="lf-version" content="2026.12.06.3">
+<html lang="en"><head><meta charset="utf-8"><meta name="lf-version" content="2026.12.06.4">
 <title>LANTERNFALL</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
@@ -2686,7 +2686,7 @@ function renderEndless(){drawBG('deep',GT*5,0,GT);rc(ctx,0,0,W,H,'rgba(8,8,18,.7
  const rw=[['EACH DEPTH','25 + 20 PER DEPTH TOKENS'],['DEPTH 5','SECOND WIND CHARM'],['DEPTH 10','LUCKY TOKEN CHARM']];rw.forEach(([a,b],i)=>{txs(ctx,a,x+12,134+i*9,'#cfc2b8');txs(ctx,b,x+70,134+i*9,(i&&META.charmOwn[['','secondwind','tokenluck'][i]])?'#7fcf6a':'#968896')});
  txs(ctx,'CHARMS WORN',x+w/2+20,124,UIC.gold);if(!META.charms.length)txs(ctx,'NONE. VISIT THE SMITH.',x+w/2+20,134,'#6a5e6c');META.charms.forEach((id,i)=>{const ch=CHM[id];drawCharmIcon(x+w/2+20,132+i*13,ch);txs(ctx,ch.n,x+w/2+34,135+i*13,'#cfc2b8')});
  if(!powers().flare||!powers().hook)txs(ctx,'POWER-GATED ROOMS STAY OUT UNTIL YOU HAVE THE FLARE AND HOOK.',x+12,176,'#6a5e6c');
- if(sbtn('endgo',x+w/2-60,196,120,20,'BEGIN THE DESCENT',{col:'#9af0ff'})){sfx('select');auInit();transition(()=>startEndless())}
+ if(sbtn('endgo',x+w/2-60,196,120,20,'BEGIN THE DESCENT',{col:'#9af0ff'})){sfx('select');auInit();transition(()=>startEndless())}if(typeof renderDepths==='function'&&sbtn('todepths',x+w-132,36,120,14,'FORGOTTEN DEPTHS >',{col:'#ff9ad0'})){sfx('select');mode='depths'}
  uiEnd()}
 
 /* ---------------- the keeper's camp ---------------- */
@@ -2695,7 +2695,7 @@ const CAMP_ST=[
  {k:'smith',c:12,n:'SMITH & FORGE',go:()=>{mode='charms';charmMsg=null;playSong('locker')}},
  {k:'stall',c:28,n:'ITEM SHOP',go:()=>openShop()},
  {k:'mirror',c:34,n:'LOCKER',go:()=>openLocker()},
- {k:'well',c:39,n:'ENDLESS LANTERN',go:()=>{mode='endless';playSong('shop')}}];
+ {k:'well',c:39,n:'ENDLESS & DEPTHS',go:()=>{mode='endless';playSong('shop')}}];
 function campLevel(){if(XLV.K)return;const rows=[];for(let r=0;r<18;r++){let s='';for(let c=0;c<44;c++){let ch='.';if(c===0||c===43)ch=r<15?'#':'#';else if(r>=15)ch='#';else if(r===14&&(c===9||c===25||c===31))ch='t';else if(r===14&&c===21)ch='P';s+=ch}rows.push(s)}XLV.K={name:"THE KEEPER'S CAMP",sub:'REST',theme:'grove',hints:[],chunks:[rows.join('\n')]};CHESTS.K=[]}
 function npcLook(re){const it=ITEMS.find(i=>i.s==='outfit'&&re.test(i.id));return mkLook(Object.assign({},STOCK,it?{outfit:it.id}:{}))}
 function goCamp(){campLevel();stats={embers:0,total:0,deaths:0,time:0};loadLevel('K');cardT=0;playSong('title');CAMP_RET=true;
@@ -3786,6 +3786,176 @@ function relicUp(R,b,free){const m=rmeta(),own=m.relics[R.id],c=RCOST[own.r+1];
  if(free){if(m.relicTok[R.id])m.relicTok[R.id]--;else m.relicTok.any--}else{if(!canPay(c))return;pay(c)}
  own.r++;if(own.r===2)own.b=b;saveMeta();sfx('relic');flash('#ffd27a',.2);forgeSay(R.n+' RANK '+['','I','II','III'][own.r])}
 
+
+/* ============================== THE FORGOTTEN DEPTHS (tools/patch_depths.py) ============================== */
+const DROOMS=[{"id":"pit","type":"combat","n":"THE PIT ARENA","rows":["........#..............................#........","........#..............................#........","........#..............................#........","........#..............................#........","........#..............................#........","........#..............................#........","................................................","................................................","................................................","................................................","................o..............o................","..............=====..........=====..............","................................................","........................o.......................","..P.t......................................t.E..","################################################","################################################","################################################"],"gaunt":[{"c0":9,"c1":38,"r0":6,"r1":14,"gates":[8,39],"reward":[24,14],"waves":[[["s",14,14],["s",34,14],["b",24,7]],[["m",12,14],["m",36,14],["k",24,14]]]}]},{"id":"gallery","type":"combat","n":"BONE GALLERY","rows":["........................................................","........................................................","........................................................","........................................................","........................................................","........................................................","........................................................","........................................................","........................b...............................","......................................b.................","........................................................",".......................oo...............................","......................====............o.................","..............o.....................#####.........o.....","..P..t....s.....................m...#####.....k....t.E..","####################........############################","####################........############################","####################^^^^^^^^############################"],"chests":[[48,14,1]]},{"id":"hound","type":"elite","n":"THE HOUND PITS","rows":[".......#............................#.......",".......#............................#.......",".......#............................#.......",".......#............................#.......",".......#............................#.......",".......#............................#.......","............................................","............................................","............................................","............................................",".............o................o.............","............====............====............","............................................","............................................","..P.t..................................t.E..","############################################","############################################","############################################"],"elite":true,"gaunt":[{"c0":8,"c1":35,"r0":6,"r1":14,"gates":[7,36],"reward":[22,14],"waves":[[["k",22,14]],[["k",14,14],["c",30,14]],[["k",12,14],["k",32,14]]]}]},{"id":"chimney","type":"parkour","n":"THE CHIMNEY","rows":["......................................","......................................",".........................K............",".......................====...........","..................o...................","......................................",".................###..................",".............o...###....o.............",".................###..................","............###..###...###............",".......o....###..###...###..o.........","............###..###...###............","......####..###..###...###..##........","......####..###..###...###..##........","..P...####^^###^^###^^^###^^##..t..E..","######################################","######################################","######################################"]},{"id":"crumble","type":"parkour","n":"CRUMBLE RUN","rows":["....................................................","....................................................","....................................................","....................................................","....................................................","....................................................","....................................................","....................................................","....................................................","...............................o.......o............",".........................o..........................","........o.......o.............xx..xx..xx...o........","........................====........................",".......xx..xx..xx..xx.....................xx........","..P.t............................................E..","######........................................######","######........................................######","######^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^######"]},{"id":"ringway","type":"grapple","n":"THE RINGWAY","rows":["..........................................................","..........................................................","..........................................................","..........................................................","..........................................................","..........................................................","..........................................................","..........................................................","..........................................................",".............r.....r.....r.........r.....r....r...........","............................o.............................","................o.....o...............o.....o.............","...........................####...........................","...........................####...........................","..P.t......................####.......................E...","########...................####..................#########","########...................####..................#########","########^^^^^^^^^^^^^^^^^^^####^^^^^^^^^^^^^^^^^^#########"],"needs":["hook"]},{"id":"lamplock","type":"puzzle","n":"LAMPLIGHT LOCK","rows":["................#..................#..............","................#..................#..............","................#..................#..............","................#..................#..............","................#..................#..............","................#..................#..............","................#..................#..............","................#..................#..............","................#..................#..............","................#............o.....#......K.......","................#..................#....====......","................d............L.....d..............","................d..........#####...d..............","........o.......d.....o....#####...d........o.....","..P.........L...d..........#####...d...........E..","##################################################","##################################################","##################################################"],"dark":0.55,"needs":["stake"],"hints":[],"tip":"PLANT THE LANTERN IN A SOCKET TO OPEN ITS DOOR."},{"id":"dimbridge","type":"puzzle","n":"THE DIM BRIDGE","rows":["..................................................","..................................................","..................................................","..................................................","..................................................","..................................................","..................................................","..................................................","..................................................","..................................................","..................................................","..................................................","...............o....o....o....o....o..............","...........~~~~~~~~~~~~~~~~~~~~~~~~~~~~...........","..P.t.........................................E...","##########..............................##########","##########..............................##########","##########^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^##########"],"dark":0.62,"needs":["flare"],"tip":"THROW A FLARE. IT LIGHTS WHAT HIDES."},{"id":"needle","type":"trap","n":"NEEDLE HALL","rows":["........######################################........","........######################################........","........######################################........","........######################################........","........######################################........","........######################################........","........######################################........","........######################################........","........######################################........","........######################################........","........^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^........","......................................................","..............................b.......................","................o......o......o......o.....o..........","..P.t.......^^.....^^.....^^.....^^.....^^.......t.E..","######################################################","######################################################","######################################################"],"tip":"SHORT HOPS. THE CEILING BITES."},{"id":"vault","type":"vault","n":"THE SEALED VAULT","rows":["..............................................","..............................................","..............................................","..............................#############...","..............................#...........#...","..............................#...........#...","..............................|...........#...","..............................|.....o.....#...","..............................|..o......o.#...","..............................|...........#...","..........................#################...",".....................o........................","....................====......................","..............................................","..P.t.......................................E.","##############################################","##############################################","##############################################"],"chests":[[34,9,1],[39,9,2]],"tip":"A KEY OPENS THE SEAL."},{"id":"hollow","type":"secret","n":"WHISPERING HOLLOW","rows":["..........#.............#.........","..........#.............#.........","..........#.............#.........","..........#.............#.........","..........#.............#.........","..........#.............#.........","..........#.............#.........","..........#.............#.........","..........#.............#.........",".................h................","................o.o...............","............o.........o...........","........o.................o.......","..................................","..P...t.......t..i..t.......t..E..","##################################","##################################","##################################"],"chests":[[21,14,1]],"hints":["THE LAMPLIGHTERS CAME DOWN HERE TO BURY WHAT THEY COULD NOT CARRY. SOME OF IT STILL GLOWS."]},{"id":"crypt","type":"guardian","n":"THE HOLLOW CRYPT","rows":["..................","..................","..................","..................","..................","..................","..................","..................","..................","..................","..................","..................","..................","........o.o...o...","..P..t......t.....","##################","##################","##################"],"rows2":["...................................#","...................................#","...................................#","...................................#","...................................#","...................................#","...................................#","...................................#","...................................#","...................................#","...................................#","......=====..............=====.....#","...................................#","...................................#","..................H................#","####################################","####################################","####################################"]}];
+const DRT={combat:{n:'COMBAT',c:'#ff7a5a'},elite:{n:'ELITE',c:'#ff4a6a'},parkour:{n:'PARKOUR',c:'#9af0ff'},grapple:{n:'GRAPPLE',c:'#e8d080'},puzzle:{n:'LANTERN',c:'#ffd27a'},
+ trap:{n:'TRAP',c:'#c8a0ff'},vault:{n:'VAULT',c:'#f0b030'},secret:{n:'???',c:'#7fe07a'},shrine:{n:'SHRINE',c:'#7affd0'},merchant:{n:'MERCHANT',c:'#ffd84a'},guardian:{n:'GUARDIAN',c:'#ff9ad0'}};
+/* what a cleared room adds to the haul (banked when the guardian falls) */
+const DPAY={combat:{cinder:3},elite:{cinder:5,glass:1},parkour:{cinder:3},grapple:{cinder:3},puzzle:{cinder:3},trap:{cinder:3},vault:{cinder:2,glass:2},secret:{cinder:4,glass:1},guardian:{cinder:8,glass:2,star:2}};
+let DRUN=null,dSel=null,dModal=null,dMsg=null;
+function dHas(n){const P=powers();return(n.needs||[]).every(k=>P[k])}
+function dReady(){const P=powers();return!!(P.flare&&P.hook)}
+/* ---- the map: 6 layers + guardian, 2-3 nodes a layer, seeded ---- */
+function dBuild(seed){const rng=mulberry(seed),pick=a=>a[Math.floor(rng()*a.length)],used={};
+ const pool=t=>DROOMS.filter(r=>r.type===t&&!used[r.id]&&dHas(r));
+ const bag=[['combat','parkour','combat'],['combat','parkour','puzzle','grapple','trap'],['elite','puzzle','trap','grapple','combat'],['vault','combat','parkour','puzzle','trap'],['elite','combat','trap','grapple','parkour'],['combat','puzzle','parkour','elite']];
+ const counts=[2,3,3,2,3,2].map(n=>n-(rng()<.25?0:0)),L=[];
+ for(let li=0;li<6;li++){const lay=[];for(let i=0;i<counts[li];i++){let t=pick(bag[li]),p=pool(t);
+   if(li>=1&&rng()<.13&&pool('secret').length){t='secret';p=pool('secret')}
+   if(!p.length){p=DROOMS.filter(r=>!['guardian','secret','vault'].includes(r.type)&&!used[r.id]&&dHas(r));if(!p.length)p=DROOMS.filter(r=>!['guardian','secret','vault'].includes(r.type)&&dHas(r))}
+   const r=pick(p);used[r.id]=1;lay.push({t:r.type,room:r.id})}
+  L.push(lay)}
+ /* events: a merchant on layer 3 or 4, a shrine on layer 5 or 6 (added as an extra branch) */
+ L[2+Math.floor(rng()*2)].push({t:'merchant'});L[4+Math.floor(rng()*2)].push({t:'shrine'});
+ L.push([{t:'guardian',room:'crypt'}]);
+ /* edges: each node links to the 1-2 nearest nodes of the next layer; every node gets an incoming edge */
+ L.forEach((lay,li)=>lay.forEach((n,i)=>{n.li=li;n.i=i;n.y=(i+.5)/lay.length;n.to=[]}));
+ for(let li=0;li<L.length-1;li++){const A=L[li],B=L[li+1];for(const n of A){const s=B.slice().sort((p,q)=>Math.abs(p.y-n.y)-Math.abs(q.y-n.y));n.to.push(s[0].i);if(s[1]&&rng()<.55)n.to.push(s[1].i)}
+  for(const m of B)if(!A.some(n=>n.to.includes(m.i))){const n=A.slice().sort((p,q)=>Math.abs(p.y-m.y)-Math.abs(q.y-m.y))[0];n.to.push(m.i)}}
+ return L}
+function dStart(daily){if(!dReady())return;const seed=daily?dayNum()*7717+3:Math.floor(Math.random()*1e9);
+ DRUN={seed,daily,map:dBuild(seed),li:-1,at:null,haul:{cinder:0,glass:0,star:0},keys:0,embers:0,hp:null,maxHp:null,insured:false,rooms:0};
+ progMeta().depths.runs=(META.depths.runs||0)+1;saveMeta();dSel=null;dModal=null;mode='depths';playSong('shop')}
+function dNext(){if(!DRUN)return[];if(DRUN.li<0)return DRUN.map[0].map(n=>n);const n=DRUN.map[DRUN.li][DRUN.at];return n.to.map(i=>DRUN.map[DRUN.li+1][i])}
+function dEnter(n){DRUN.li=n.li;DRUN.at=n.i;n.seen=1;if(n.t==='merchant'||n.t==='shrine'){dModal=n.t;sfx('select');return}
+ const R=DROOMS.find(r=>r.id===n.room);dLoad(R)}
+function dLoad(R){const chunks=[R.rows.join('\n')];if(R.rows2)chunks.push(R.rows2.join('\n'));
+ XLV.R={name:R.n,sub:'THE FORGOTTEN DEPTHS  -  '+(DRUN.li+1)+' / 7',theme:'deep',hints:R.hints||[],chunks,gaunt:R.gaunt||[],dark:R.dark!=null?R.dark:.42};
+ CHESTS.R=(R.chests||[]).map(x=>x.slice());DRUN.room=R;
+ transition(()=>{stats={embers:0,total:0,deaths:0,time:0};loadLevel('R');if(DRUN.hp!=null){PL.maxHp=Math.max(PL.maxHp,DRUN.maxHp||PL.maxHp);PL.hp=Math.min(PL.maxHp,DRUN.hp)}
+  if(R.tip)setTimeout(()=>toast(R.tip,'#fff2c8',3.2),900)})}
+/* room parse extras: keys (K), vault seals (|), the guardian (H), elite buffs */
+{const o=parseLevel;parseLevel=function(li){const wd=o(li);if(li!=='R'||!wd.rows)return wd;wd.dkeys=[];wd.vault=[];
+ for(let r=0;r<wd.h;r++)for(let c=0;c<wd.w;c++){const ch=wd.rows[r][c],i=r*wd.w+c;
+  if(ch==='K')wd.dkeys.push({x:c*16+8,y:r*16+10,t:R()*6,got:0});
+  else if(ch==='|'){wd.grid[i]=6;const d={c,r,open:0,sock:null,vault:1};wd.doors.push(d);wd.doorAt.set(i,d);wd.vault.push(d)}
+  else if(ch==='H'){const starts=[];let acc=0;for(const ck of wd.L.chunks){starts.push(acc);acc+=ck.trim().split('\n')[0].trim().length}let ci=0;for(let k=0;k<starts.length;k++)if(c>=starts[k])ci=k;
+   wd.boss=mkBoss(c*16+8,r*16+16,starts[ci],starts[ci+1]||wd.w);wardenInit(wd.boss)}}
+ if(DRUN&&DRUN.room&&DRUN.room.elite)for(const e of wd.enemies)dElite(e);return wd}}
+function dElite(e){if(e.elite)return;e.elite=1;e.hp=Math.ceil(e.hp*2.5);e.max=e.hp}
+{const o=galeSpawn;galeSpawn=function(k,c,r){const e=o(k,c,r);if(WD&&WD.li==='R'&&DRUN&&DRUN.room&&DRUN.room.elite)dElite(e);return e}}
+{const o=doorPowered;doorPowered=function(d){if(d.vault)return!!d.unl;return o(d)}}
+/* per tick inside a room */
+{const o=step;step=function(dt){o(dt);if(!WD||WD.li!=='R'||mode!=='play'||!DRUN)return;const p=PL;
+ for(const k of WD.dkeys||[]){k.t+=dt;if(!k.got&&!p.dead&&Math.abs(p.wx-k.x)<12&&Math.abs(p.wy-12-k.y)<16){k.got=1;DRUN.keys++;sfx('relic');ringFx(k.x,k.y,'#f0b030',18,.4,1);toast('IRON KEY  ('+DRUN.keys+')','#f0b030',1.8)}}
+ for(const d of WD.vault||[]){if(d.unl)continue;if(Math.abs(p.wx-(d.c*16+8))<26&&Math.abs(p.wy-(d.r*16+16))<40){if(DRUN.keys>0){DRUN.keys--;for(const v of WD.vault)v.unl=1;sfx('portal');shake(3);toast('THE SEAL OPENS','#f0b030',2)}else if(!d.nag||GT-d.nag>4){d.nag=GT;toast('SEALED.  YOU NEED AN IRON KEY','#c8a080',1.6)}}}
+ for(const e of WD.enemies)if(e.elite&&!e.dead&&R()<dt*8)part({x:e.x+rr(0,e.w),y:e.y+rr(0,e.h),vx:0,vy:-rr(10,30),life:.5,c:pick(['#ff4a6a','#ff9aa8']),add:true})}}
+{const o=drawCamp;drawCamp=function(){o();if(!WD||WD.li!=='R')return;for(const k of WD.dkeys||[]){if(k.got)continue;const x=Math.round(k.x),y=Math.round(k.y+Math.sin(k.t*2)*2);
+ rc(ctx,x-4,y-3,5,5,'#f0b030');rc(ctx,x-3,y-2,3,3,'#3a2410');rc(ctx,x+1,y-1,6,2,'#f0b030');rc(ctx,x+4,y+1,1,2,'#f0b030');rc(ctx,x+6,y+1,1,2,'#f0b030')}}}
+{const o=gatherLights;gatherLights=function(){const L=o();if(WD&&WD.li==='R'){for(const k of WD.dkeys||[])if(!k.got)L.push({x:k.x,y:k.y,r:26,c:'rgba(240,176,48,.18)'});for(const e of WD.enemies)if(e.elite&&!e.dead)L.push({x:e.x+e.w/2,y:e.y+e.h/2,r:30,c:'rgba(255,74,106,.16)'})}return L}}
+/* HUD strip */
+{const o=drawHUD;drawHUD=function(){o();if(!WD||WD.li!=='R'||!DRUN)return;const s='DEPTHS '+(DRUN.li+1)+'/7   KEYS '+DRUN.keys+'   HAUL ';const x=W/2-60;rc(ctx,x-4,3,150,11,'rgba(10,7,16,.72)');txs(ctx,s,x,6,'#cfc2b8');let X=x+tws(s);
+ for(const m of MATS){rc(ctx,X,6,4,4,m.c);txs(ctx,String(DRUN.haul[m.k]),X+6,6,m.c);X+=22}}}
+/* clearing a room = reaching its exit */
+function dAdd(r){for(const m of MATS)if(r[m.k])DRUN.haul[m.k]+=r[m.k]}
+{const o=startWin;startWin=function(){if(WD&&WD.li==='R'&&DRUN){if(WD.win||WD.dDone)return;WD.dDone=1;const R=DRUN.room;dAdd(DPAY[R.type]||{cinder:2});
+  if(R.type==='vault'&&WD.vault.some(v=>v.unl)&&mulberry(DRUN.seed+DRUN.li*31)()<.4)DRUN.haul.star++;
+  DRUN.embers+=WD.got||stats.embers||0;DRUN.hp=PL.hp;DRUN.maxHp=PL.maxHp;DRUN.rooms++;sfx('portal');
+  if(R.type==='guardian'){dFinish(true);return}
+  transition(()=>{mode='depths';dSel=null;playSong('shop')});return}return o()}}
+/* death inside the Depths ends the expedition (co-op revive keeps you in) */
+{const o=respawn;respawn=function(){if(WD&&WD.li==='R'&&DRUN&&!(typeof coopAlive==='function'&&coopAlive())){dFinish(false,true);return}return o()}}
+function dFinish(won,direct){const D=DRUN,k=won||D.insured?1:.5,r={};for(const m of MATS)r[m.k]=Math.floor(D.haul[m.k]*k);
+ if(won){r.tokens=250;META.depths.clears=(META.depths.clears||0)+1}META.depths.best=Math.max(META.depths.best||0,won?7:D.li+1);
+ DRUN=null;const go=()=>{goCamp();grant(r,won?'THE CRYPT FALLS  -  HAUL BANKED':(k<1?'YOU FELL IN THE DEPTHS  -  HALF THE HAUL KEPT':'INSURED  -  FULL HAUL KEPT'))};if(direct)go();else transition(go)}
+
+/* ---------------- the guardian: THE HOLLOW WARDEN ---------------- */
+function wardenInit(b){const cx=b.x+14;b.kind='warden';b.name='THE HOLLOW WARDEN';b.w=22;b.h=34;b.x=cx-11;b.y=b.floorY-110;b.home={x:b.x,y:b.y};b.hp=b.max=b.lag=70;b.orbs=[];b.cnt=0;b.last=''}
+function wardenLit(b){return b.st==='stun'||litAt(b.x+b.w/2,b.y+b.h/2,10)}
+function updateWarden(dt){const b=WD.boss;if(b.st==='gone')return;b.t2+=dt;b.flash-=dt;b.lag=b.lag>b.hp?b.lag-dt*14:b.hp;orbTick(b,dt);
+ const p=PL,pcx=p.wx,bcx=b.x+b.w/2,P2=b.hp<=b.max/2,hy=b.floorY-96;
+ if(b.st==='dormant'){if(!p.dead&&pcx>b.ax0+48){b.st='intro';b.t=2.6;closeGate(b);playSong('boss');sfx('roar');WD.darkT=.7;toast('THE HOLLOW WARDEN','#ff9ad0',3)}return}
+ if(b.gate<1)b.gate=Math.min(1,b.gate+dt*3);
+ if(b.st==='intro'){b.t-=dt;b.y=lerp(b.y,hy,dt*2);if(b.t<=0){b.st='idle';b.t=1.2;WD.darkT=.5}return}
+ if(b.st==='dead'){b.t-=dt;b.orbs.length=0;b.y=lerp(b.y,b.floorY-b.h,dt*2);if(R()<.7)burst(b.x+rr(0,b.w),b.y+rr(0,b.h),3,['#ff9ad0','#ffd27a','#2a1830'],110,{g:60});
+  if(b.t<=0){b.st='gone';flash('#ffe6f0',.7);shake(7);WD.darkT=.25;WD.exit={x:(b.gateC+30)*16+8,y:b.floorY,t:0,ap:0};openGate(b);toast('THE WARDEN DROPS THE LANTERN','#ffd27a',3);sfx('portal');
+   const bc=mkChest((b.gateC+22)*16+8,b.floorY,2,true);bc.fall=1;bc.fy=b.floorY;bc.y=b.floorY-200;WD.chests.push(bc)}return}
+ if(P2&&!b.p2){b.p2=1;b.phase=2;toast('IT STEALS THE LIGHT','#ff9ad0',2.2);flash('#2a1830',.5)}
+ if(b.st!=='stun'&&!p.dead&&overlap(b,p))hurtPlayer(1,{x:bcx});
+ switch(b.st){
+ case'idle':{const tx=clamp(pcx-b.w/2+Math.sin(b.t2*.9)*60,b.ax0+16,b.ax1-16-b.w);b.x+=clamp(tx-b.x,-70*dt,70*dt);b.y=lerp(b.y,hy+Math.sin(b.t2*2.2)*6,dt*3);b.t-=dt;
+  if(b.t<=0){const o=pick(['dive','volley','snuff'].filter(x=>x!==b.last));b.last=o;b.st=o;
+   if(o==='dive'){b.t=.7;b.tx=pcx;sfx('charge')}else if(o==='volley'){b.t=1.1;const n=P2?7:5;for(let i=0;i<n;i++){const a=Math.PI*(.12+.76*i/(n-1));b.orbs.push({x:bcx,y:b.y+b.h,vx:Math.cos(a)*105,vy:Math.sin(a)*60+30,t:0})}sfx('dash')}
+   else{b.t=P2?4.2:3.2;WD.darkT=.88;sfx('roar');toast('THE LIGHT GUTTERS','#c8a0c8',1.4);for(let i=0;i<(P2?2:1);i++){const e=mkEnemy('v',rr(b.ax0+30,b.ax1-30),b.floorY-40);WD.enemies.push(e)}
+    if(P2)for(const q of WD.projs)if(q.k==='flare'&&q.stuck&&q.x>b.ax0&&q.x<b.ax1)q.life=Math.min(q.life,.6)}}break}
+ case'dive':b.t-=dt;if(b.t>.25){b.x+=clamp(b.tx-b.w/2-b.x,-160*dt,160*dt);b.y=lerp(b.y,hy-20,dt*4)}else{b.y+=(P2?520:440)*dt;if(b.y>=b.floorY-b.h){b.y=b.floorY-b.h;b.st='stun';b.t=P2?1.3:1.7;shake(5);sfx('boom');burst(bcx,b.floorY,18,['#2a1830','#ff9ad0','#ffd27a'],140,{g:300});toast('NOW','#ffd27a',.8)}}break;
+ case'stun':b.t-=dt;if(b.t<=0){b.st='idle';b.t=P2?.7:1.1}break;
+ case'volley':b.t-=dt;if(b.t<=0){b.st='idle';b.t=P2?.9:1.3}break;
+ case'snuff':b.t-=dt;b.y=lerp(b.y,hy-24,dt*2);if(b.t<=0){WD.darkT=.5;b.st='idle';b.t=1}break}}
+{const o=updateBoss;updateBoss=function(dt){const b=WD.boss;if(b&&b.kind==='warden'){updateWarden(dt);return}return o(dt)}}
+{const o=damageBoss;damageBoss=function(d){const b=WD.boss;if(b&&b.kind==='warden'&&!wardenLit(b)){sfx('clang');hitstop=.02;if(!b.nag||GT-b.nag>3){b.nag=GT;toast('IT HIDES IN THE DARK.  LIGHT IT','#c8a0c8',1.4)}return}
+ const r=o(d);if(b&&b.kind==='warden'&&b.hp<=0&&b.st!=='dead'&&b.st!=='gone'){b.st='dead';b.t=2.6}return r}}
+{const o=drawBoss;drawBoss=function(){const b=WD.boss;if(b&&b.kind==='warden'){drawWarden(b);drawOrbs(b);return}return o()}}
+{const o=gatherLights;gatherLights=function(){const L=o(),b=WD&&WD.boss;if(b&&b.kind==='warden'&&b.st!=='dormant'&&b.st!=='gone')L.push({x:b.x+b.w-2,y:b.y+b.h-10,r:b.st==='stun'?80:46,c:'rgba(255,190,110,.24)'});return L}}
+function drawWarden(b){if(b.st==='dormant'||b.st==='gone')return;const x=Math.round(b.x),y=Math.round(b.y),t=GT,lit=wardenLit(b),fl=b.flash>0;
+ const robe=fl?'#ffffff':lit?'#4a3058':'#24182e',edge=fl?'#ffffff':lit?'#7a5090':'#3a2848';
+ for(let r=0;r<26;r++){const w=Math.round(6+r*.55);rc(ctx,x+11-w,y+6+r,w*2,1,r<2?edge:robe)}
+ for(let i=0;i<6;i++){const hx=x+1+i*4,hl=3+Math.round(Math.sin(t*6+i*1.7)*2+2);rc(ctx,hx,y+32,3,hl,robe)}
+ rc(ctx,x+5,y,12,9,robe);rc(ctx,x+6,y-1,10,1,edge);rc(ctx,x+7,y+3,8,5,'#0a0610');
+ const blink=Math.floor(t*3)%9===0;if(!blink){rc(ctx,x+8,y+5,2,1,lit?'#ffd27a':'#ff6a9a');rc(ctx,x+12,y+5,2,1,lit?'#ffd27a':'#ff6a9a')}
+ const lx=x+20,ly=y+20+Math.round(Math.sin(t*2)*2);rc(ctx,lx,ly-6,1,5,'#5a4a3a');rc(ctx,lx-2,ly-1,5,7,'#3a2c24');rc(ctx,lx-1,ly,3,5,Math.floor(t*8)%2?'#ffd27a':'#ffe9a8');
+ if(b.st==='dive'&&b.t>.25){ctx.globalAlpha=.35+.25*Math.sin(t*30);rc(ctx,Math.round(b.tx)-1,b.floorY-60,2,60,'#ff9ad0');ctx.globalAlpha=1}
+ if(b.st==='stun')for(let i=0;i<3;i++){const a=t*4+i*2.1;rc(ctx,x+11+Math.round(Math.cos(a)*10),y-4+Math.round(Math.sin(a)*3),2,2,'#ffd27a')}}
+
+/* ---------------- the map screen ---------------- */
+function dIcon(t,x,y,c){const R2=(a,b,w,h)=>rc(ctx,x+a,y+b,w,h,c);
+ if(t==='combat'){R2(1,1,2,2);R2(3,3,2,2);R2(5,5,2,2);R2(7,1,2,2);R2(5,3,2,2);R2(1,7,2,2);R2(7,7,2,2)}
+ else if(t==='elite'){R2(2,1,6,5);R2(1,2,8,3);R2(3,6,4,3);rc(ctx,x+3,y+3,1,1,'#140c18');rc(ctx,x+6,y+3,1,1,'#140c18')}
+ else if(t==='parkour'){R2(4,1,2,2);R2(3,3,4,1);R2(4,4,2,3);R2(2,7,2,2);R2(6,7,2,2)}
+ else if(t==='grapple'){R2(3,0,4,1);R2(2,1,1,3);R2(7,1,1,3);R2(3,4,4,1);R2(4,5,1,4);R2(5,8,2,1)}
+ else if(t==='puzzle'){R2(4,0,2,2);R2(2,2,6,1);R2(3,3,4,5);rc(ctx,x+4,y+4,2,3,'#fff2c8');R2(2,8,6,1)}
+ else if(t==='trap'){for(let i=0;i<3;i++){R2(1+i*3,6,2,3);R2(1+i*3+.5,4,1,2)}}
+ else if(t==='vault'){R2(1,3,8,6);R2(2,1,6,2);rc(ctx,x+4,y+5,2,2,'#140c18')}
+ else if(t==='secret'){R2(3,1,4,1);R2(6,2,1,2);R2(4,4,2,2);R2(4,7,2,2)}
+ else if(t==='shrine'){R2(4,1,2,4);R2(3,3,4,2);R2(2,6,6,1);R2(3,7,4,2)}
+ else if(t==='merchant'){R2(3,1,4,2);R2(2,3,6,6);rc(ctx,x+4,y+5,2,2,'#140c18')}
+ else{R2(1,2,8,6);R2(2,1,1,1);R2(5,0,1,2);R2(8,1,1,1);rc(ctx,x+3,y+4,1,1,'#140c18');rc(ctx,x+6,y+4,1,1,'#140c18')}}
+function renderDepths(){drawBG('deep',GT*3,0,GT);rc(ctx,0,0,W,H,'rgba(6,5,12,.78)');uiBegin();
+ if(!DRUN){if(header('THE FORGOTTEN DEPTHS')){mode='endless';uiEnd();return}dHub();uiEnd();return}
+ if(header('THE FORGOTTEN DEPTHS',false)){}
+ const D=DRUN,next=dNext(),X0=26,dx=(W-60)/6,Y0=34,hgt=150;
+ /* edges */
+ D.map.forEach((lay,li)=>lay.forEach(n=>{const x=X0+li*dx,y=Y0+n.y*hgt;for(const j of n.to){const m=D.map[li+1][j],x2=X0+(li+1)*dx,y2=Y0+m.y*hgt,done=li<D.li||(li===D.li&&n.i===D.at);
+  const k=Math.max(1,Math.round(Math.hypot(x2-x,y2-y)/4));for(let s=1;s<k;s++)if(s%2)rc(ctx,Math.round(x+(x2-x)*s/k)+5,Math.round(y+(y2-y)*s/k)+5,1,1,done?'#8a6a4a':'#3a2c40')}}));
+ /* nodes */
+ D.map.forEach((lay,li)=>lay.forEach(n=>{const x=Math.round(X0+li*dx),y=Math.round(Y0+n.y*hgt),avail=next.includes(n),here=li===D.li&&n.i===D.at,past=li<D.li||here,T=DRT[n.t],st=avail?btn('dn'+li+'_'+n.i,x-4,y-4,18,18):{hov:false,hit:false};
+  panel(x-4,y-4,18,18,here?'#3a2a20':avail&&st.hov?'#2a2034':'#141018',here?'#ffd27a':avail?T.c:past?'#5a4a40':'#2a2132');
+  const showT=n.t==='secret'&&!n.seen?'secret':n.t;dIcon(showT,x,y,avail||here?T.c:past?'#6a5a50':'#4a3e52');
+  if(avail&&st.hov){dSel=n}if(st.hit&&!dModal){sfx('select');dEnter(n)}}));
+ /* info */
+ const s=dSel&&next.includes(dSel)?dSel:null;panel(10,194,W-20,50,'#120d18',UIC.edge);
+ if(s){const T=DRT[s.t],R=s.room&&DROOMS.find(r=>r.id===s.room);txt(ctx,T.n,18,201,T.c);txs(ctx,s.t==='secret'?'A PASSAGE NOBODY MAPPED.':R?R.n:(s.t==='merchant'?'TRADE EMBERS FOR KEYS, HEARTS OR INSURANCE.':'A QUIET FLAME. REST, OR MAKE AN OFFERING.'),18,213,'#cfc2b8');
+  const p=DPAY[s.t];if(p)txs(ctx,'CLEAR: '+MATS.filter(m=>p[m.k]).map(m=>'+'+p[m.k]+' '+m.n).join('  '),18,223,'#a8885a')}
+ else txs(ctx,next.length?'PICK A DOOR.  THE ICONS SAY WHAT WAITS, NOT HOW HARD IT IS.':'',18,201,'#857786');
+ /* run status */
+ txs(ctx,'HEARTS '+(D.hp==null?'FULL':D.hp+'/'+(D.maxHp||'?'))+'    KEYS '+D.keys+'    EMBERS '+D.embers+(D.insured?'    INSURED':''),18,234,'#cfc2b8');
+ let X=W-150;txs(ctx,'HAUL',X,234,'#d8b070');X+=22;for(const m of MATS){rc(ctx,X,234,4,4,m.c);txs(ctx,String(D.haul[m.k]),X+6,234,m.c);X+=30}
+ if(sbtn('dleave',W-92,250,82,14,'ABANDON',{col:'#c88a8a'})&&!dModal){if(confirm('Abandon the expedition? You keep half the haul.'))dFinish(false)}
+ if(dModal)dEvent();
+ if(dMsg&&GT-dMsg[1]<2.4)txsC(ctx,dMsg[0],W/2,180,'#ffd27a');
+ uiEnd()}
+function dHub(){const x=40,w=W-80;panel(x,30,w,206,'#15111d','#2e2840');txt(ctx,'THE FORGOTTEN DEPTHS',x+12,40,'#ff9ad0');
+ wrap('BELOW THE CAMP THE LAMPLIGHTERS BUILT ROOMS NOBODY REMEMBERS. PICK A ROUTE THROUGH SIX LAYERS AND BREAK THE WARDEN ON THE SEVENTH. YOUR HEARTS CARRY BETWEEN ROOMS. FALL, AND YOU KEEP HALF OF WHAT YOU CARRIED.',Math.floor((w-24)/4)).forEach((l,i)=>txs(ctx,l,x+12,54+i*8,'#a89aa8'));
+ const D=progMeta().depths;txs(ctx,'EXPEDITIONS  '+(D.runs||0)+'     WARDENS BROKEN  '+(D.clears||0)+'     DEEPEST  '+(D.best?'LAYER '+D.best:'-'),x+12,100,'#cfc2b8');
+ txs(ctx,'ROOMS',x+12,116,UIC.gold);txs(ctx,'COMBAT, ELITE, PARKOUR, GRAPPLE, LANTERN, TRAP, VAULT, SECRET, MERCHANT, SHRINE, GUARDIAN',x+40,116,'#968896');
+ txs(ctx,'REWARDS',x+12,128,UIC.gold);txs(ctx,'CINDER AND GLOWGLASS FROM EVERY ROOM. STARSILVER FROM VAULTS AND THE WARDEN.',x+46,128,'#968896');
+ txs(ctx,'BUILD',x+12,140,UIC.gold);txs(ctx,'NO POWERS ARE HANDED OUT DOWN THERE. BRING YOUR RELICS AND CHARMS FROM THE FORGE.',x+40,140,'#968896');
+ if(!dReady()){txs(ctx,'YOU NEED THE LANTERN FLARE AND THE HOOK FIRST.',x+12,176,'#c88a8a')}
+ else{if(sbtn('dgo',x+20,192,150,20,'DESCEND',{col:'#ff9ad0'})){sfx('select');auInit();dStart(false)}
+  if(sbtn('dday',x+w-170,192,150,20,"TODAY'S DEPTHS",{col:'#9af0ff'})){sfx('select');auInit();dStart(true)}}}
+function dEvent(){const D=DRUN,x=W/2-130,y=60,w=260,h=110;rc(ctx,0,0,W,H,'rgba(4,3,8,.55)');panel(x,y,w,h,'#17111e','#ffd27a');
+ const done=()=>{dModal=null};
+ if(dModal==='merchant'){txt(ctx,'THE LOST MERCHANT',x+10,y+8,'#ffd84a');txs(ctx,'EMBERS '+D.embers,x+w-70,y+9,'#ffd27a');
+  const it=[['IRON KEY',25,()=>{D.keys++}],['MEND 2 HEARTS',15,()=>{D.hp=Math.min(D.maxHp||5,(D.hp==null?99:D.hp)+2)}],['INSURE THE HAUL',40,()=>{D.insured=true}]];
+  it.forEach(([n,c,f],i)=>{const off=D.embers<c||(n==='INSURE THE HAUL'&&D.insured)||(n==='MEND 2 HEARTS'&&(D.hp==null||D.hp>=(D.maxHp||5)));if(sbtn('dm'+i,x+10,y+24+i*20,w-20,16,n+'   '+c+' EMBERS',{off})){D.embers-=c;f();sfx('buy');dMsg=[n,GT]}})}
+ else{txt(ctx,'A QUIET FLAME',x+10,y+8,'#7affd0');
+  if(sbtn('ds0',x+10,y+26,w-20,16,'REST  -  MEND TO FULL',{})){D.hp=D.maxHp||D.hp;sfx('heart');dMsg=['RESTED',GT];done();return}
+  const can=D.hp!=null&&D.hp>2;if(sbtn('ds1',x+10,y+48,w-20,16,'OFFERING  -  LOSE 2 HEARTS, +3 GLOWGLASS',{off:!can})){D.hp-=2;D.haul.glass+=3;sfx('relic');dMsg=['THE FLAME ACCEPTS',GT];done();return}}
+ if(sbtn('dmx',x+w/2-40,y+h-20,80,14,'MOVE ON',{})){done()}}
+/* co-op: the Depths are solo until the co-op update; guests don't follow the host in */
+if(typeof netFollow==='function'){const o=netFollow;netFollow=function(li,fl){if(li==='R'){toast('YOUR HOST WENT INTO THE DEPTHS.  CO-OP DEPTHS COME NEXT UPDATE','#c8a0c8',3);return}return o(li,fl)}}
+
 let hudTok=0;
 
 /* ============================== FLOW ============================== */
@@ -3805,7 +3975,7 @@ function step(dt){
  if(actP('mute')){AU.muted=!AU.muted;if(AU.master)AU.master.gain.value=AU.muted?0:.85}
  if(fadeDir>0){fadeA+=dt*2.6;if(fadeA>=1){fadeA=1;const cb=fadeCb;fadeCb=null;fadeDir=-1;cb&&cb()}}else if(fadeDir<0){fadeA-=dt*2;if(fadeA<=0){fadeA=0;fadeDir=0}}
  GT+=dt;
- if(mode==='shop'||mode==='locker'||mode==='charms'||mode==='forge'||mode==='mastery'||mode==='endless'){if(!fadeCb)uiStep();updateParts(dt);return}
+ if(mode==='shop'||mode==='locker'||mode==='charms'||mode==='depths'||mode==='forge'||mode==='mastery'||mode==='endless'){if(!fadeCb)uiStep();updateParts(dt);return}
  if(mode==='title'||mode==='chapters'){titleT+=dt;playSong('title');if(!TP){TP=mkPlayer(W/2,226);TP.face=1}TP.wx=W/2-40;TP.wy=226;TP.anim='idle';rigUpdate(TP,dt);
   if(!fadeCb)uiStep();
   for(const q of parts)q.t+=dt;parts=parts.filter(q=>q.t<q.life);return}
@@ -4019,7 +4189,7 @@ function render(){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalComp
  if(mode==='title'||mode==='chapters'){renderTitle();if(mode==='title')drawMenuMain();else drawChapters();drawFade();return}
  if(mode==='shop'){renderShop();drawFade();return}
  if(mode==='locker'){renderLocker();drawFade();return}
- if(mode==='mastery'){renderMastery();drawFade();return}if(mode==='forge'){renderForge();drawFade();return}if(mode==='charms'){renderCharms();drawFade();return}
+ if(mode==='mastery'){renderMastery();drawFade();return}if(mode==='forge'){renderForge();drawFade();return}if(mode==='depths'){renderDepths();drawFade();return}if(mode==='charms'){renderCharms();drawFade();return}
  if(mode==='endless'){renderEndless();drawFade();return}
  if(mode==='end'){renderEnd();drawFade();return}
  const sh=cam.sh;CX=Math.round(cam.x+(sh>0?rr(-sh,sh):0));CY=Math.round(cam.y+(sh>0?rr(-sh,sh):0));
