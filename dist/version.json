@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.05.5",
-  "notes": "auto: anternfall.html, patch16.py, patch_coop.py",
-  "bytes": 454196,
-  "at": "2026-12-05T08:57:43.870Z"
+  "version": "2026.12.05.6",
+  "notes": "auto: anternfall.html, patch16.py, patch_coop.py, patch_admin.py",
+  "bytes": 463124,
+  "at": "2026-12-05T09:03:56.091Z"
 }

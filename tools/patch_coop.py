@@ -11,7 +11,7 @@ const PLP={bolt:1,flare:1};
 function netLib(){if(window.Peer)return Promise.resolve();if(NET.lib)return NET.lib;
  const srcs=['https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js','https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'];
  return NET.lib=new Promise((res,rej)=>{let i=0;(function next(){if(i>=srcs.length){NET.lib=null;return rej(new Error('could not load PeerJS'))}const s=document.createElement('script');s.src=srcs[i++];s.onload=()=>res();s.onerror=next;document.head.appendChild(s)})()})}
-function netSend(o,except){o.from=NET.peer&&NET.peer.id;for(const c of NET.conns)if(c.open&&c!==except)try{c.send(o)}catch(e){}}
+function netSend(o,except){if(!o.from)o.from=NET.peer&&NET.peer.id;for(const c of NET.conns)if(c.open&&c!==except)try{c.send(o)}catch(e){}}
 function prim(o){const r={};for(const k in o){const v=o[k];if(k[0]==='_')continue;const t=typeof v;if(t==='number')r[k]=Math.round(v*100)/100;else if(t==='string'||t==='boolean')r[k]=v}return r}
 function netStatus(t,c){const el=document.getElementById('coopSt');if(el){el.textContent=t;el.style.color=c||'#a8885a'}coopList()}
 function netCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<4;i++)s+=A[Math.floor(Math.random()*A.length)];return s}

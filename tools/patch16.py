@@ -172,5 +172,9 @@ patch_gale3.apply(rep)
 import patch_coop
 patch_coop.apply(rep)
 
+# ===== ADMIN portal, owner-signed (tools/patch_admin.py) =====
+import patch_admin
+patch_admin.apply(rep)
+
 open(dst, 'w', encoding='utf8').write(s)
 print('ok', len(s))
