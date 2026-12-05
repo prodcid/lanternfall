@@ -189,6 +189,8 @@ import patch_relic
 patch_relic.apply(rep)
 import patch_depths
 patch_depths.apply(rep)
+import patch_depths_net
+patch_depths_net.apply(rep)
 
 open(dst, 'w', encoding='utf8').write(s)
 print('ok', len(s))

@@ -395,7 +395,7 @@ function dEvent(){const D=DRUN,x=W/2-130,y=60,w=260,h=110;rc(ctx,0,0,W,H,'rgba(4
   const can=D.hp!=null&&D.hp>2;if(sbtn('ds1',x+10,y+48,w-20,16,'OFFERING  -  LOSE 2 HEARTS, +3 GLOWGLASS',{off:!can})){D.hp-=2;D.haul.glass+=3;sfx('relic');dMsg=['THE FLAME ACCEPTS',GT];done();return}}
  if(sbtn('dmx',x+w/2-40,y+h-20,80,14,'MOVE ON',{})){done()}}
 /* co-op: the Depths are solo until the co-op update; guests don't follow the host in */
-if(typeof netFollow==='function'){const o=netFollow;netFollow=function(li,fl){if(li==='R'){toast('YOUR HOST WENT INTO THE DEPTHS.  CO-OP DEPTHS COME NEXT UPDATE','#c8a0c8',3);return}return o(li,fl)}}
+if(typeof netFollow==='function'){const o=netFollow;netFollow=function(li,fl){if(li==='R')return;return o(li,fl)}}
 """
 
 
