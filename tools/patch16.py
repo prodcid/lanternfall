@@ -176,5 +176,9 @@ patch_coop.apply(rep)
 import patch_admin
 patch_admin.apply(rep)
 
+# ===== CO-OP shared world: flares, revive, sockets, gauntlets, crumbles (tools/patch_coop2.py) =====
+import patch_coop2
+patch_coop2.apply(rep)
+
 open(dst, 'w', encoding='utf8').write(s)
 print('ok', len(s))

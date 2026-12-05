@@ -946,7 +946,7 @@ function updateBoss(dt){const b=WD.boss;if(!b||b.st==='gone')return;if(b.kind===
 function updateProjs(dt){const p=PL;
  for(const q of WD.projs){q.t+=dt;q.life-=dt;if(q.life<=0)q.dead=true;if(q.dead)continue;
   if(q.k==='bolt'){q.x+=q.vx*dt;spellTrail(q,q.sp||EQL.spell);
-   let hit=solid(Math.floor(q.x/16),Math.floor(q.y/16));const bx={x:q.x-4,y:q.y-4,w:8,h:8};for(const ch of WD.chests)if(ch.st==='shut'&&!ch.fall&&overlap(bx,{x:ch.x-9,y:ch.y-16,w:18,h:16})){openChest(ch);hit=true}
+   let hit=solid(Math.floor(q.x/16),Math.floor(q.y/16));const bx=q._net?{x:-1e9,y:-1e9,w:0,h:0}:{x:q.x-4,y:q.y-4,w:8,h:8};for(const ch of WD.chests)if(ch.st==='shut'&&!ch.fall&&overlap(bx,{x:ch.x-9,y:ch.y-16,w:18,h:16})){openChest(ch);hit=true}
    for(const e of WD.enemies)if(!e.dead&&!(e.k==='v'&&!e.solid&&!e.lit)&&overlap(bx,e)){e.k==='k'?(e.hp-=2,e.flash=.13,e.hp<=0&&damageEnemy(e,0,0)):damageEnemy(e,2,Math.sign(q.vx));hit=true;break}
    if(WD.boss&&bossHittable(WD.boss)&&overlap(bx,WD.boss)){damageBoss(2);hit=true}
    if(hit){const SC2=(q.sp||EQL.spell).cols;q.dead=true;sfx('boom');burst(q.x,q.y,16,SC2,110,{add:true});ringFx(q.x,q.y,SC2[1],14,.3,1);shake(1.5)}}
@@ -3031,7 +3031,7 @@ function galeClear(){if(WD.galeDone)return;WD.galeDone=1;META.galeT=1;saveMeta()
  const near=(x,y)=>{let b=null,bd=1e9;for(const s of wd.socks){const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;b=s}}return b};
  for(const d of wd.doors)d.sock=near(d.c*16+8,d.r*16+8);for(const w of wd.wind.values())if(w.pow)w.sock=near(w.c*16+8,w.r*16+8);
  if(!any&&!wd.socks.length&&!wd.doors.length)wd.wind=null;return wd}}
-function doorPowered(d){return!!(WD.planted&&d.sock&&WD.planted.sock===d.sock)}
+function doorPowered(d){return!!(d.sock&&sockPowered(d.sock))}
 {const o=solid;solid=function(c,r){if(tileAt(c,r)===6){const d=WD.doorAt&&WD.doorAt.get(r*WD.w+c);return!(d&&doorPowered(d))}return o(c,r)}}
 {const o=litAt;litAt=function(x,y,pad=0){if(o(x,y,pad))return true;const P=WD&&WD.planted;return!!(P&&Math.hypot(P.x-x,P.y-14-y)<PLANT_R+pad)}}
 
@@ -3058,7 +3058,7 @@ function galeTick(p,dt,g0){const P=powers();
   else if(galeMsgT<=0){toast('WALK BACK TO THE LANTERN','#d8c0a0',1.2);galeMsgT=1.2}}
  if(pl){pl.t+=dt;for(const c of WD.checks)if(c.lit&&Math.abs(c.x-p.wx)<18&&Math.abs(c.y-p.wy)<20&&Math.hypot(pl.x-p.wx,pl.y-p.wy)>140){lanternHome(pl);break}}
  for(const d of WD.doors||[])d.open=approach(d.open,doorPowered(d)?1:0,dt*(doorPowered(d)?2.2:4));
- for(const k of WD.socks||[])k.on=approach(k.on,WD.planted&&WD.planted.sock===k?1:0,dt*3)}
+ for(const k of WD.socks||[])k.on=approach(k.on,sockPowered(k)?1:0,dt*3)}
 function lanternHome(pl){WD.planted=null;const p=PL;sfx('relic');burst(pl.x,pl.y-14,10,['#fff2c8','#ffd27a'],50,{add:true});ringFx(p.wx,p.y+6,'#ffd27a',20,.45,1);toast('THE CHECKPOINT REKINDLES YOUR LANTERN','#ffd27a',2)}
 {const o=respawn;respawn=function(){if(WD)WD.planted=null;o()}}
 {const o=gatherLights;gatherLights=function(){const L=o(),p=PL,P=WD.planted;
@@ -3276,7 +3276,7 @@ function updateStorm(dt){const b=WD.boss;if(b.st==='gone')return;b.t2+=dt;b.flas
    const bc=mkChest((b.gateC+18)*16+8,b.floorY,2,true);bc.fall=1;bc.fy=b.floorY;bc.y=b.floorY-220;WD.chests.push(bc)}return}
  if(b.st==='enrage'){b.t-=dt;b.y=lerp(b.y,hy-8,dt*3);if(R()<dt*6)zapAt(rr(b.ax0+12,b.ax1-12),.55,0);if(b.t<=0){b.st='idle';b.t=1.2;b.cnt=0;toast('IT WILL NOT VENT AGAIN.  GROUND IT IN A SOCKET','#ffd27a',3.5)}return}
  if(b.st!=='vent'&&!p.dead&&overlap(b,p))hurtPlayer(1,{x:bcx});
- const S=WD.planted&&WD.planted.sock;if(P2&&S&&S!==b.lastSock&&b.st!=='vent'){b.lastSock=S;b.arc={x:S.x,y:S.y-14,t:.6};stormVent(b,4.2);flash('#ffd27a',.3);toast('GROUNDED','#ffd27a',1.4)}
+ const S=coopSock();if(P2&&S&&S!==b.lastSock&&b.st!=='vent'){b.lastSock=S;b.arc={x:S.x,y:S.y-14,t:.6};stormVent(b,4.2);flash('#ffd27a',.3);toast('GROUNDED','#ffd27a',1.4)}
  switch(b.st){
  case'idle':{const tx=clamp(pcx-b.w/2+Math.sin(b.t2*.8)*70,b.ax0+20,b.ax1-20-b.w);b.x+=clamp(tx-b.x,-62*dt,62*dt);b.y=lerp(b.y,hy+Math.sin(b.t2*2)*4,dt*3);b.t-=dt;
   if(b.t<=0){if(!P2&&b.cnt>=2){stormVent(b,3.4);break}const o=pick(['strike','gale','orbs'].filter(x=>x!==b.last));b.last=o;b.st=o;b.cnt++;
@@ -3490,6 +3490,56 @@ function admPanel(){let P=document.getElementById('adm');if(P){P.style.display=P
  '<b>ADMIN</b><div id="admBody"></div><div class="dim">F8 closes this.</div>';
  document.body.appendChild(P);admBoot().then(admRender)}
 addEventListener('keydown',e=>{if(e.code==='F8'){e.preventDefault();admPanel()}});
+
+
+/* ============================== CO-OP SYNC (tools/patch_coop2.py) ============================== */
+const CS={myPlantT:0,plantSig:'',ga:[]};
+function coopMates(){const r=[];if(!NET.on||!WD)return r;for(const id in NET.peers){const q=NET.peers[id];if(q.li===WD.li&&q.last&&GT-q.last<6)r.push(q)}return r}
+function coopAlive(){return coopMates().find(q=>!q.dead)}
+/* --- shared lantern sockets --- */
+function sockIdx(k){return k?(WD.socks||[]).indexOf(k):-1}
+function sockPowered(k){if(!k)return false;if(WD.planted&&WD.planted.sock===k)return true;const i=sockIdx(k);return coopMates().some(q=>q.plant&&q.plant.s===i)}
+function coopSock(){let best=WD.planted&&WD.planted.sock?WD.planted.sock:null,bt=best?CS.myPlantT:-1;
+ for(const q of coopMates())if(q.plant&&q.plant.s>=0&&q.plant.t>bt){const k=(WD.socks||[])[q.plant.s];if(k){best=k;bt=q.plant.t}}return best}
+
+/* --- revive beside a living mate instead of resetting the room --- */
+{const o=respawn;respawn=function(){const m=coopAlive();if(!m)return o();const p=PL;
+ p.thornUsed=0;p.dead=false;p.dissolved=false;p.hp=p.maxHp;p.mana=p.maxMana;p.inv=2;p.hurtT=0;p.dashT=0;p.atkT=0;p.warp=0;
+ placePlayer(m.tx,m.ty);snapCam();toast('BACK WITH '+m.name,'#7affd0',1.6);ringFx(m.tx,m.ty-9,'#7affd0',24,.5,1)}}
+{const o=endlessDeadTick;endlessDeadTick=function(p,dt){if(coopAlive()){if(p.deadT>1.5&&!fadeCb)transition(respawn);return}return o(p,dt)}}
+
+/* --- gauntlets: the host lets any player trigger them, guests mirror walls + reward --- */
+if(typeof gauntTick==='function'){const o=gauntTick;gauntTick=function(dt){
+ if(NET.on&&NET.role==='host'&&WD&&WD.gaunt&&WD.gaunt.some(g=>g.st==='idle')){const me=PL;
+  for(const q of coopMates()){if(q.dead)continue;PL={wx:q.tx,y:q.ty-18,dead:false};try{o(0)}finally{PL=me}}}
+ return o(dt)}}
+function gaGuest(i,st){const g=WD&&WD.gaunt&&WD.gaunt[i];if(!g||g.st===st)return;
+ if(st==='on'){g.cells=[];for(const c of g.gates)for(let r=g.r0;r<=g.r1;r++){const k=r*WD.w+c;if(WD.grid[k]===0){WD.grid[k]=1;g.cells.push(k)}}shake(3);sfx('roar');toast('GAUNTLET','#ff9a7a',2)}
+ else{for(const k of g.cells||[])WD.grid[k]=0;g.cells=[];
+  if(st==='done'){const[c,r]=g.reward,ch=mkChest(c*16+8,(r+1)*16,1);ch.fall=1;ch.fy=(r+1)*16;ch.y=ch.fy-120;WD.chests.push(ch);sfx('relic');toast('GAUNTLET CLEAR','#fff2c8',2.5)}}
+ g.st=st}
+
+/* --- per tick: announce my new flares/bolts, my lantern, crumbles I set off, gauntlet changes --- */
+{const o=step;step=function(dt){o(dt);if(!NET.on||!WD||mode!=='play')return;
+ for(const q of WD.projs)if(PLP[q.k]&&!q._net&&!q._sent){q._sent=1;netSend({t:'fx',li:WD.li,k:q.k,x:Math.round(q.x),y:Math.round(q.y),vx:Math.round(q.vx),vy:Math.round(q.vy||0),life:q.life})}
+ const P=WD.planted,sig=P?sockIdx(P.sock)+','+Math.round(P.x)+','+Math.round(P.y):'';
+ if(sig!==CS.plantSig){CS.plantSig=sig;if(P)CS.myPlantT=GT;netSend({t:'pl',li:WD.li,s:P?sockIdx(P.sock):-2,x:P?Math.round(P.x):0,y:P?Math.round(P.y):0})}
+ if(WD.crumbles)for(const[i,k]of WD.crumbles){if(k.st===1&&!k._net&&!k._sent){k._sent=1;netSend({t:'cr',li:WD.li,i})}if(k.st===0)k._sent=k._net=0}
+ if(NET.role==='host'&&WD.gaunt)WD.gaunt.forEach((g,i)=>{if(CS.ga[i]!==g.st){CS.ga[i]=g.st;netSend({t:'ga',li:WD.li,i,st:g.st})}})}}
+{const o=loadLevel;loadLevel=function(i){CS.ga=[];CS.plantSig='';return o(i)}}
+
+{const o=netRecv;netRecv=function(d,c){const T=d&&d.t;if(T!=='fx'&&T!=='pl'&&T!=='cr'&&T!=='ga')return o(d,c);
+ if(NET.role==='host'&&T!=='ga')netSend(d,c);const id=d.from||c.peer;if(id===(NET.peer&&NET.peer.id))return;
+ if(T==='pl'){const q=peerOf(id);q.plant=d.s===-2?null:{s:d.s,x:d.x,y:d.y,li:d.li,t:GT};return}
+ if(!WD||d.li!==WD.li)return;
+ if(T==='fx'){const q=NET.peers[id],pj={k:d.k,x:d.x,y:d.y,vx:d.vx,vy:d.vy,life:d.life||1.3,t:0,_net:1};if(d.k==='flare')pj.stuck=false;else if(q&&q.p&&q.p.look&&q.p.look.spell)pj.sp=q.p.look.spell;WD.projs.push(pj)}
+ else if(T==='cr'){const k=WD.crumbles&&WD.crumbles.get(d.i);if(k&&k.st===0){k.st=1;k.t=.45;k._net=1;sfx('rattle')}}
+ else if(T==='ga'&&NET.role==='guest')gaGuest(d.i,d.st)}}
+
+/* mates' planted lanterns: drawn + lit */
+{const o=drawCamp;drawCamp=function(){o();if(!NET.on||mode!=='play'||!WD)return;for(const q of coopMates()){const P=q.plant;if(!P)continue;const x=P.x,y=P.y,f=Math.floor(GT*8)%2;
+ rc(ctx,x-1,y-18,2,4,'#5a4a3a');rc(ctx,x-3,y-14,6,8,'#3a2c24');rc(ctx,x-2,y-13,4,6,f?'#ffd27a':'#ffe9a8');rc(ctx,x-3,y-6,6,1,'#5a4a3a')}}}
+{const o=gatherLights;gatherLights=function(){const L=o();for(const q of coopMates())if(q.plant)L.push({x:q.plant.x,y:q.plant.y-10,r:q.plant.s>=0?90:64,c:'rgba(255,200,110,.2)'});return L}}
 
 let hudTok=0;
 
