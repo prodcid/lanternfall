@@ -191,6 +191,8 @@ import patch_depths
 patch_depths.apply(rep)
 import patch_depths_net
 patch_depths_net.apply(rep)
+import patch_depths2
+patch_depths2.apply(rep)
 
 open(dst, 'w', encoding='utf8').write(s)
 print('ok', len(s))
