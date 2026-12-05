@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>LANTERNFALL</title>
+<style>
+:root{--bg:#07060b;--panel:#140e1c;--line:#3a2a40;--amber:#ffd27a;--ember:#ff9a4a;--mute:#a8885a;--dim:#6a5a60}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(ellipse at 50% 40%,#1c1226 0%,var(--bg) 70%);color:#fff2c8;font:600 14px/1.5 ui-monospace,Consolas,monospace;display:grid;place-items:center;padding:24px}
+.card{width:min(94vw,400px);background:var(--panel);border:2px solid var(--line);padding:28px 24px;text-align:center;display:flex;flex-direction:column;gap:14px;box-shadow:0 0 60px rgba(255,170,80,.08)}
+.logo{font-weight:800;font-size:26px;letter-spacing:.3em;color:var(--amber);text-shadow:0 0 18px rgba(255,190,90,.45)}
+.lamp{width:14px;height:20px;margin:0 auto;background:var(--amber);box-shadow:0 0 24px 8px rgba(255,190,90,.35);animation:fl 1.6s ease-in-out infinite}
+@keyframes fl{0%,100%{opacity:1}50%{opacity:.75}}
+.msg{color:var(--mute);font-size:13px;min-height:22px;letter-spacing:.08em;text-transform:uppercase}
+.bar{height:4px;background:#0a0710;overflow:hidden}
+.bar i{display:block;height:100%;width:35%;background:var(--ember);animation:sl 1.1s ease-in-out infinite}
+@keyframes sl{0%{transform:translateX(-110%)}100%{transform:translateX(320%)}}
+.err{color:#ff8a8a;font-size:12px}
+button{background:var(--amber);color:#2a1408;border:0;padding:12px;font:inherit;font-weight:800;letter-spacing:.1em;cursor:pointer}
+.tiny{color:var(--dim);font-size:11px;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="lamp"></div>
+  <div class="logo">LANTERNFALL</div>
+  <div class="msg" id="msg">Starting…</div>
+  <div class="bar" id="bar"><i></i></div>
+  <div id="acts"></div>
+  <div class="tiny" id="tiny">Keep this file. It pulls the latest build each time you open it, and still works offline once it has one.</div>
+</div>
+<script>
+/* ===================================================================
+   Lanternfall launcher — the one file you send people.
+   It fetches the newest build from GitHub, caches it, and runs it.
+   Offline or GitHub down? It runs the last build it cached.
+   SRC is filled in by "node ship.js setup". Nothing else needs changing.
+   =================================================================== */
+var SRC = {
+  user:   'prodcid',
+  repo:   'lanternfall',
+  branch: 'main'
+};
+
+var CACHE_HTML = 'lanternfall-launcher-build';
+var CACHE_VER  = 'lanternfall-launcher-version';
+
+var msg = document.getElementById('msg'),
+    bar = document.getElementById('bar'),
+    acts = document.getElementById('acts'),
+    tiny = document.getElementById('tiny');
+
+function say(t){ msg.textContent = t; }
+function stop(){ bar.style.display = 'none'; }
+function store(k){ try { return localStorage.getItem(k); } catch(e){ return null; } }
+function put(k,v){ try { localStorage.setItem(k,v); return true; } catch(e){ return false; } }
+
+function urls(path){
+  return [
+    'https://raw.githubusercontent.com/' + SRC.user + '/' + SRC.repo + '/' + SRC.branch + '/dist/' + path + '?t=' + Date.now(),
+    'https://cdn.jsdelivr.net/gh/' + SRC.user + '/' + SRC.repo + '@' + SRC.branch + '/dist/' + path
+  ];
+}
+
+/* Try each mirror in turn; resolve with the first body that comes back. */
+function grab(path){
+  var list = urls(path), i = 0;
+  return new Promise(function(resolve, reject){
+    (function next(){
+      if (i >= list.length) return reject(new Error('all mirrors failed'));
+      fetch(list[i++], { cache: 'no-store' })
+        .then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+        .then(resolve)
+        .catch(next);
+    })();
+  });
+}
+
+/* Runs on this launcher's own origin, so saves, tokens and cosmetics survive every update. */
+function boot(html, version){
+  document.open();
+  document.write(html);
+  document.close();
+  try { console.log('Lanternfall build ' + version); } catch(e){}
+}
+
+function offerCached(note){
+  var cached = store(CACHE_HTML);
+  stop();
+  if (cached){
+    say('Running your last saved build');
+    tiny.innerHTML = '<span class="err">' + note + '</span>';
+    setTimeout(function(){ boot(cached, store(CACHE_VER) || 'cached'); }, 700);
+  } else {
+    say('Could not download the game');
+    tiny.innerHTML = '<span class="err">' + note + '</span><br><br>' +
+      'No saved copy on this device yet, so the first run needs internet. Check your connection and try again.';
+    acts.innerHTML = '<button onclick="location.reload()">TRY AGAIN</button>';
+  }
+}
+
+/* The build's own stamp is the authority on what a downloaded file is. */
+function verOf(html){
+  var m = /<meta name="lf-version" content="([^"]*)">/.exec(html || '');
+  return m ? m[1] : null;
+}
+
+function start(){
+  if (SRC.user === 'USER'){
+    stop();
+    say('Launcher not configured yet');
+    tiny.innerHTML = 'Run <b>5 - First time setup.cmd</b> in the Lanternfall folder to point this file at your repo.';
+    return;
+  }
+  var have = store(CACHE_VER);
+  say(have ? 'Checking for updates…' : 'Downloading the latest build…');
+  /* Always fetch the build itself rather than trusting a version side-file:
+     the CDN can serve the two out of step and pin a launcher to a stale build. */
+  grab('lanternfall.html').then(function(html){
+    if (!html || html.length < 10000) throw new Error('build looks truncated');
+    var ver = verOf(html) || 'unknown';
+    if (have && have !== ver) say('New build ' + ver + ' — updating…');
+    put(CACHE_HTML, html);
+    put(CACHE_VER, ver);
+    boot(html, ver);
+  }).catch(function(e){
+    offerCached('Could not reach the update server (' + e.message + ').');
+  });
+}
+
+start();
+</script>
+</body>
+</html>
