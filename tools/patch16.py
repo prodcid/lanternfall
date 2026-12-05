@@ -168,5 +168,9 @@ patch_gale2.apply(rep)
 import patch_gale3
 patch_gale3.apply(rep)
 
+# ===== CO-OP lobby, peer to peer (tools/patch_coop.py) =====
+import patch_coop
+patch_coop.apply(rep)
+
 open(dst, 'w', encoding='utf8').write(s)
 print('ok', len(s))
