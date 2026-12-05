@@ -36,7 +36,7 @@ function gaGuest(i,st){const g=WD&&WD.gaunt&&WD.gaunt[i];if(!g||g.st===st)return
 
 /* --- per tick: announce my new flares/bolts, my lantern, crumbles I set off, gauntlet changes --- */
 {const o=step;step=function(dt){o(dt);if(!NET.on||!WD||mode!=='play')return;
- for(const q of WD.projs)if(PLP[q.k]&&!q._net&&!q._sent){q._sent=1;netSend({t:'fx',li:WD.li,k:q.k,x:Math.round(q.x),y:Math.round(q.y),vx:Math.round(q.vx),vy:Math.round(q.vy||0),life:q.life})}
+ for(const q of WD.projs)if(PLP[q.k]&&!q._net&&!q._sent){q._sent=1;netSend({t:'fx',li:WD.li,k:q.k,x:Math.round(q.x),y:Math.round(q.y),vx:Math.round(q.vx),vy:Math.round(q.vy||0),life:q.life,bc:q.bc?1:0})}
  const P=WD.planted,sig=P?sockIdx(P.sock)+','+Math.round(P.x)+','+Math.round(P.y):'';
  if(sig!==CS.plantSig){CS.plantSig=sig;if(P)CS.myPlantT=GT;netSend({t:'pl',li:WD.li,s:P?sockIdx(P.sock):-2,x:P?Math.round(P.x):0,y:P?Math.round(P.y):0})}
  if(WD.crumbles)for(const[i,k]of WD.crumbles){if(k.st===1&&!k._net&&!k._sent){k._sent=1;netSend({t:'cr',li:WD.li,i})}if(k.st===0)k._sent=k._net=0}
@@ -51,7 +51,7 @@ CS.eqSig='';setInterval(()=>{if(!NET.on)return;const s=JSON.stringify(META.eq);i
  if(NET.role==='host'&&T!=='ga')netSend(d,c);const id=d.from||c.peer;if(id===(NET.peer&&NET.peer.id))return;
  if(T==='pl'){const q=peerOf(id);q.plant=d.s===-2?null:{s:d.s,x:d.x,y:d.y,li:d.li,t:GT};return}
  if(!WD||d.li!==WD.li)return;
- if(T==='fx'){const q=NET.peers[id],pj={k:d.k,x:d.x,y:d.y,vx:d.vx,vy:d.vy,life:d.life||1.3,t:0,_net:1};if(d.k==='flare')pj.stuck=false;else if(q&&q.p&&q.p.look&&q.p.look.spell)pj.sp=q.p.look.spell;WD.projs.push(pj)}
+ if(T==='fx'){const q=NET.peers[id],pj={k:d.k,x:d.x,y:d.y,vx:d.vx,vy:d.vy,life:d.life||1.3,t:0,_net:1,bc:d.bc};if(d.k==='flare')pj.stuck=false;else if(q&&q.p&&q.p.look&&q.p.look.spell)pj.sp=q.p.look.spell;WD.projs.push(pj)}
  else if(T==='cr'){const k=WD.crumbles&&WD.crumbles.get(d.i);if(k&&k.st===0){k.st=1;k.t=.45;k._net=1;sfx('rattle')}}
  else if(T==='ga'&&NET.role==='guest')gaGuest(d.i,d.st)}}
 
