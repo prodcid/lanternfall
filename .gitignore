@@ -2,3 +2,4 @@
 _c.js
 __pycache__/
 *.pyc
+.autoship.log
