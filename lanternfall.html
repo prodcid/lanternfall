@@ -2366,6 +2366,7 @@ function drawChapters(){uiBegin();rc(ctx,0,0,W,H,'rgba(8,5,14,.62)');txtC(ctx,'C
   if(lock)txs(ctx,'BEAT '+LV[i-1].name,x+6,y+132+yo,'#8a7a80');else{const c=META.clear[i];txs(ctx,c?'CLEARED X'+c:'NOT YET CLEARED',x+6,y+132+yo,c?'#6fdc5a':'#a89a90');
    const ct=[0,0,0];for(const q of CHESTS[i])ct[q[2]]++;if(LV[i].boss)ct[2]++;for(let k=0;k<3;k++){const xx=x+6+k*26;ctx.drawImage(chestSpr(k).body,0,0,18,10,xx,y+146+yo,12,7);ctx.drawImage(chestSpr(k).lid,0,0,18,7,xx,y+142+yo,12,5);txt(ctx,'X'+ct[k],xx+14,y+146+yo,['#ffcf7a','#bff0ff','#fff09a'][k])}
    txs(ctx,LV[i].boss?'BOSS  '+LV[i].boss:'CLEAR BONUS +'+(c?60:150),x+6,y+162+yo,LV[i].boss?(LV[i].theme==='shore'?'#7affd0':LV[i].theme==='storm'?'#bfe0ff':'#ff9ab0'):'#9af0ff')}
+  if(!lock&&typeof mLevel==='function'){const M=progMeta().mastery[i],ml=mLevel(M.xp);txs(ctx,ml>=10?'MASTERED':'MASTERY '+ml,x+6,y+170+yo,ml>=10?'#ffd84a':'#9af0ff');mBar(x+50,y+171+yo,30,ml>=10?1:(M.xp-(MLV[ml-1]||0))/((MLV[ml]||1)-(MLV[ml-1]||0)),ml>=10?'#ffd84a':'#9af0ff')}
   cardEdge(x,y+yo,w,h,lock?'#3a3040':hov?'#ffd27a':'#8a6a4a',hov);
   if(st.hit){if(lock)sfx('deny');else{sfx('select');auInit();transition(()=>startGame(i))}}}
  if(pbtn('chback',W/2-40,236,80,16,'BACK',{snd:'back'})||UI.back){if(UI.back)sfx('back');uiExit()}uiEnd()}
@@ -3545,6 +3546,138 @@ CS.eqSig='';setInterval(()=>{if(!NET.on)return;const s=JSON.stringify(META.eq);i
  rc(ctx,x-1,y-18,2,4,'#5a4a3a');rc(ctx,x-3,y-14,6,8,'#3a2c24');rc(ctx,x-2,y-13,4,6,f?'#ffd27a':'#ffe9a8');rc(ctx,x-3,y-6,6,1,'#5a4a3a')}}}
 {const o=gatherLights;gatherLights=function(){const L=o();for(const q of coopMates())if(q.plant)L.push({x:q.plant.x,y:q.plant.y-10,r:q.plant.s>=0?90:64,c:'rgba(255,200,110,.2)'});return L}}
 
+
+/* ============================== PROGRESSION FOUNDATION (tools/patch_prog.py) ============================== */
+const MATS=[{k:'cinder',n:'CINDER',c:'#ff9a4a'},{k:'glass',n:'GLOWGLASS',c:'#9af0ff'},{k:'star',n:'STARSILVER',c:'#e8e0ff'}];
+function progMeta(m){m=m||META;if(!m.mat)m.mat={cinder:0,glass:0,star:0};for(const x of MATS)m.mat[x.k]=Math.max(0,Math.floor(+m.mat[x.k]||0));
+ if(!m.mastery)m.mastery={};for(const k of ['0','1','2','3','4','D'])if(!m.mastery[k])m.mastery[k]={xp:0,done:{},lv:0,found:{}};
+ if(!m.titles)m.titles={owned:{},eq:null};if(!m.unlocks)m.unlocks={};if(!m.depths)m.depths={best:0,runs:0,clears:0};
+ if(!(m.v>=2))m.v=2;return m}
+{const o=freshMeta;freshMeta=function(){const m=o();m.v=2;return progMeta(m)}}
+{const o=loadMeta;loadMeta=function(){return progMeta(o())}}
+META=progMeta(META);
+
+/* event bus */
+const EV={h:{},on(k,f){(this.h[k]||(this.h[k]=[])).push(f)},emit(k,a){for(const f of this.h[k]||[])try{f(a)}catch(e){console.error('EV '+k,e)}}};
+
+/* rewards: one function for every payout so toasts + save stay consistent */
+const RTQ=[];let rtqT=0;
+function grant(r,why){if(!r)return;const parts=[];progMeta();
+ for(const x of MATS)if(r[x.k]){META.mat[x.k]+=r[x.k];parts.push('+'+r[x.k]+' '+x.n)}
+ if(r.tokens){META.tokens+=r.tokens;META.life=(META.life||0)+r.tokens;parts.push('+'+r.tokens+' TOKENS')}
+ if(r.title&&!META.titles.owned[r.title]){META.titles.owned[r.title]=1;parts.push('TITLE: '+r.title)}
+ if(r.unlock&&!META.unlocks[r.unlock]){META.unlocks[r.unlock]=1}
+ saveMeta();if(why)RTQ.push([why,'#ffd27a']);if(parts.length)RTQ.push([parts.join('   '),'#fff2c8'])}
+{const o=step;step=function(dt){o(dt);rtqT-=dt;if(rtqT<=0&&RTQ.length){const[t,c]=RTQ.shift();toast(t,c,2.2);rtqT=1.1}}}
+
+/* ---- feeding the bus from the existing game ---- */
+function chKey(ch){return Math.round(ch.x)+':'+Math.round(ch.fy||ch.y)}
+function curCh(){return WD&&typeof WD.li==='number'?WD.li:null}
+const RUNT={li:null,hurts:0,bossT0:null,bossSt:null};
+{const o=loadLevel;loadLevel=function(i){o(i);RUNT.li=typeof i==='number'?i:null;RUNT.hurts=0;RUNT.bossT0=null;RUNT.bossSt=WD&&WD.boss?WD.boss.st:null;
+ if(WD&&RUNT.li!=null){const S=(SECRETS[RUNT.li]||{}).chests||[];for(const ch of WD.chests){if(ch.boss)continue;ch._mk=chKey(ch);ch._sec=S.some(([c])=>Math.abs(ch.x-(c*16+8))<12)}
+  const M=progMeta().mastery[RUNT.li];M.nC=WD.chests.filter(c=>!c.boss).length;M.nS=WD.chests.filter(c=>c._sec).length;M.nE=WD.embersTotal||0}
+ EV.emit('load',i)}}
+{const o=hurtPlayer;hurtPlayer=function(d,src,reset){const h0=PL&&PL.hp;const r=o(d,src,reset);if(PL&&PL.hp<h0){RUNT.hurts++;EV.emit('hurt',{d:h0-PL.hp})}return r}}
+{const o=die;die=function(){o();EV.emit('die',{li:curCh()})}}
+{const o=startWin;startWin=function(){const was=WD&&WD.win;const li=curCh(),snap=li!=null?{li,deaths:stats.deaths,time:stats.time,embers:stats.embers,total:stats.total,hurts:RUNT.hurts,coop:!!(NET.on&&Object.keys(NET.peers).length)}:null;
+ const r=o();if(snap&&!was&&WD&&WD.win)EV.emit('win',snap);return r}}
+/* chest opened (the moment its loot pays out) */
+{const o=step;step=function(dt){o(dt);if(!WD||RUNT.li==null)return;
+ for(const ch of WD.chests)if(!ch._evd&&ch.st!=='shut'){ch._evd=1;EV.emit('chest',{li:RUNT.li,ch,key:ch._mk,sec:!!ch._sec,boss:ch.boss})}
+ const b=WD.boss;if(b&&b.st!==RUNT.bossSt){const p=RUNT.bossSt;RUNT.bossSt=b.st;
+  if(b.st==='intro')RUNT.bossT0=stats.time;
+  if((b.st==='dead'||b.st==='gone')&&p!=='dead'&&p!=='gone'&&p!=null&&p!=='dormant'){EV.emit('bossdown',{li:RUNT.li,kind:b.kind,t:RUNT.bossT0!=null?stats.time-RUNT.bossT0:null,hurts:RUNT.hurts})}}}}
+
+
+/* ============================== WORLD MASTERY (tools/patch_mastery.py) ============================== */
+const MTIER=[{n:'BRONZE',c:'#d8935a',xp:100},{n:'SILVER',c:'#cfd8e8',xp:250},{n:'GOLD',c:'#ffd84a',xp:600}];
+const MLV=[100,300,550,850,1250,1700,2250,2850,3400,3900];
+/* par times in seconds, per chapter: [silver clear, gold clear, silver boss, gold boss]. Tune in play. */
+const MPAR=[[150,95],[170,110],[190,125,80,45],[200,130,90,50],[230,150,100,60]];
+const MCH_TITLES=[['MOSSWALKER','GROVEWARDEN'],['DEEPDELVER','GLIMMERSAGE'],['THORNBREAKER','BANE OF BRIARS'],['TIDECALLER','CAPTAIN OF NONE'],['STORMRIDER','ENGINEBREAKER']];
+function mDefs(li){const L=LV[li],boss=!!L.boss,P=MPAR[li]||MPAR[0],D=[];const a=(id,t,n,d,goal)=>D.push({id,t,n,d,goal});
+ a('clear',0,'FIRST LIGHT','Clear the chapter.');
+ a('chests50',0,'TREASURE SENSE','Open half of the chapter\'s chests (across any runs).','chests50');
+ if(boss)a('boss',0,'TOPPLED','Defeat '+L.boss+'.');else a('embers75',0,'GLEANER','Gather 75% of the embers in one run.');
+ a('chestsAll',1,'NOTHING HIDDEN','Open every chest in the chapter.','chestsAll');
+ if(((SECRETS[li]||{}).chests||[]).length)a('secrets',1,'SECRET KEEPER','Find every secret chest.','secrets');
+ a('deathless',1,'UNBROKEN','Clear the chapter without dying.');
+ a('speed',1,'SWIFT','Clear in under '+fmtT(P[0])+'.');
+ if(boss)a('bossS',1,'DUELIST','Defeat '+L.boss+' in under '+fmtT(P[2])+'.');else a('embersAll',1,'EVERY EMBER','Gather every ember in one run.');
+ a('nohit',2,'UNTOUCHED','Clear the chapter without taking a hit.');
+ a('speedG',2,'LIGHTNING','Clear in under '+fmtT(P[1])+'.');
+ if(boss)a('bossG',2,'EXECUTIONER','Defeat '+L.boss+' in under '+fmtT(P[3])+' without being hit.');else a('pure',2,'PERFECT LIGHT','Every ember, no deaths, one run.');
+ a('coop',2,'KINDRED','Clear with a mate and nobody falls.');
+ return D}
+function fmtT(s){s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function mLevel(xp){let l=0;while(l<MLV.length&&xp>=MLV[l])l++;return l}
+function mReward(li,l){const r={cinder:8+l*4,tokens:100+l*50};if(l>=3)r.glass=1+Math.floor(l/3);if(l>=8)r.star=l-7;
+ if(l===4)r.title=MCH_TITLES[li][0];if(l===10)r.title=MCH_TITLES[li][1];if(l===3||l===6||l===10)r.unlock='relic:'+li+':'+l;return r}
+const MREWARD_NOTE={3:'RELIC',6:'RELIC BRANCH',10:'RELIC + CREST',4:'TITLE',2:'',5:'',7:'',8:'STARSILVER',9:'STARSILVER',1:''};
+function mProgress(li,c){const M=META.mastery[li],f=Object.keys(M.found||{}),nC=M.nC||0,nS=M.nS||0;
+ if(c.goal==='chests50')return[f.length,Math.max(1,Math.ceil(nC/2))];
+ if(c.goal==='chestsAll')return[f.length,Math.max(1,nC)];
+ if(c.goal==='secrets')return[f.filter(k=>k[0]==='s').length,Math.max(1,nS)];return null}
+function mComplete(li,id){const M=progMeta().mastery[li];if(M.done[id])return;const c=mDefs(li).find(d=>d.id===id);if(!c)return;
+ M.done[id]=1;const l0=mLevel(M.xp);M.xp+=MTIER[c.t].xp;const l1=mLevel(M.xp);M.lv=l1;saveMeta();
+ RTQ.push([MTIER[c.t].n+'  -  '+c.n,MTIER[c.t].c]);sfx('relic');
+ for(let l=l0+1;l<=l1;l++)grant(mReward(li,l),LV[li].name+' MASTERY '+l)}
+function mCheckFound(li){for(const c of mDefs(li))if(c.goal){const p=mProgress(li,c);if(p&&p[0]>=p[1]&&(c.goal!=='secrets'||(META.mastery[li].nS||0)>0))mComplete(li,c.id)}}
+
+/* ---- trackers ---- */
+EV.on('chest',e=>{if(e.boss||!e.key)return;const M=progMeta().mastery[e.li];const k=(e.sec?'s':'c')+e.key;if(!M.found[k]){M.found[k]=1;saveMeta();mCheckFound(e.li)}});
+EV.on('bossdown',e=>{if(e.li==null)return;const P=MPAR[e.li]||[];mComplete(e.li,'boss');if(e.t!=null&&P[2]&&e.t<=P[2])mComplete(e.li,'bossS');
+ if(e.t!=null&&P[3]&&e.t<=P[3]&&RUNT.bossHurts===RUNT.hurts)mComplete(e.li,'bossG')});
+EV.on('win',s=>{const li=s.li,P=MPAR[li]||MPAR[0],boss=!!LV[li].boss;mComplete(li,'clear');
+ if(s.deaths===0)mComplete(li,'deathless');if(s.hurts===0&&s.deaths===0)mComplete(li,'nohit');
+ if(s.time<=P[0])mComplete(li,'speed');if(s.time<=P[1])mComplete(li,'speedG');
+ if(!boss){if(s.total&&s.embers>=s.total*.75)mComplete(li,'embers75');if(s.total&&s.embers>=s.total)mComplete(li,'embersAll');if(s.total&&s.embers>=s.total&&s.deaths===0)mComplete(li,'pure')}
+ if(s.coop&&s.deaths===0&&!coopMates().some(q=>q.downs))mComplete(li,'coop');mCheckFound(li)});
+/* boss-gold needs "no hit during the fight": remember the hit count when the fight starts */
+{const o=step;step=function(dt){const b=WD&&WD.boss,s0=b&&b.st;o(dt);if(b&&s0!=='intro'&&b.st==='intro')RUNT.bossHurts=RUNT.hurts}}
+/* co-op: remember if a mate went down this run (for KINDRED) */
+{const o=netRecv;netRecv=function(d,c){if(d&&d.t==='p'&&d.dead){const q=NET.peers[d.from||c.peer];if(q&&!q.dead)q.downs=(q.downs||0)+1}return o(d,c)}}
+{const o=loadLevel;loadLevel=function(i){o(i);if(NET&&NET.peers)for(const id in NET.peers)NET.peers[id].downs=0}}
+
+/* credit chapters an older save already cleared (pays XP + level rewards once) */
+setTimeout(()=>{for(let i=0;i<5;i++)if((META.clear||[])[i]>0)mComplete(i,'clear')},0);
+/* ---- the Mastery Board (camp station + canvas screen) ---- */
+let mSel=0;
+CAMP_ST.push({k:'board',c:23,n:'MASTERY BOARD',go:()=>{mode='mastery';mSel=Math.max(0,Math.min(4,savedCh()));playSong('locker')}});
+{const o=drawCamp;drawCamp=function(){o();if(!WD||WD.li!=='K')return;const x=23*16+8,y=15*16;
+ rc(ctx,x-11,y-26,22,16,'#5a3a24');rc(ctx,x-10,y-25,20,14,'#3a2618');rc(ctx,x-9,y-10,2,10,'#4a3020');rc(ctx,x+7,y-10,2,10,'#4a3020');
+ for(let i=0;i<3;i++)rc(ctx,x-7+i*6,y-23+(i%2)*2,4,5,['#e8dcc8','#ffd27a','#cfd8e8'][i]);rc(ctx,x-11,y-27,22,1,'#7a5434')}}
+function mBar(x,y,w,f,c){rc(ctx,x,y,w,3,'#0e0a14');rc(ctx,x,y,Math.round(w*Math.max(0,Math.min(1,f))),3,c);rc(ctx,x,y+3,w,1,'#2a2132')}
+function mTotal(){let t=0;for(let i=0;i<5;i++)t+=mLevel(progMeta().mastery[i].xp);return t}
+function renderMastery(){drawBG(LV[mSel].theme,GT*4,0,GT);rc(ctx,0,0,W,H,'rgba(9,6,15,.8)');uiBegin();if(header('MASTERY')){uiExit();uiEnd();return}
+ progMeta();
+ /* materials strip */
+ MATS.forEach((m,i)=>{const x=W-262+i*50;rc(ctx,x,7,5,5,m.c);txs(ctx,String(META.mat[m.k]),x+8,7,m.c)});
+ /* chapter tabs */
+ for(let i=0;i<5;i++){const L=LV[i],M=META.mastery[i],lv=mLevel(M.xp),x=8,y=28+i*42,w=112,h=38,st=btn('mt'+i,x,y,w,h),on=i===mSel;
+  panel(x,y,w,h,on?'#261c30':st.hov?'#1e1727':'#17111e',on?'#ffd27a':st.hov?UIC.edgeH:UIC.edge);
+  txs(ctx,L.sub,x+6,y+5,'#a8885a');txt(ctx,L.name,x+6,y+13,on?'#fff2c8':'#c8b8b0');
+  txs(ctx,'LV '+lv+(lv>=10?'  MASTERED':''),x+6,y+25,lv>=10?'#ffd84a':'#9af0ff');mBar(x+56,y+26,50,lv>=10?1:(M.xp-(MLV[lv-1]||0))/((MLV[lv]||1)-(MLV[lv-1]||0)),lv>=10?'#ffd84a':'#9af0ff');
+  if(st.hit){mSel=i;sfx('select')}}
+ txs(ctx,'TOTAL MASTERY '+mTotal()+' / 50',8,244,'#d8b070');
+ /* challenge list */
+ const li=mSel,M=META.mastery[li],D=mDefs(li),lv=mLevel(M.xp),X=128,Y=28;
+ txt(ctx,LV[li].name+' MASTERY',X,Y,'#fff2c8',1);txs(ctx,'LV '+lv+' / 10    '+M.xp+' XP'+(lv<10?'    NEXT '+MLV[lv]:''),X,Y+11,'#9af0ff');
+ D.forEach((c,i)=>{const y=Y+24+i*13,done=!!M.done[c.id],T=MTIER[c.t],p=mProgress(li,c);
+  rc(ctx,X,y,4,9,done?T.c:'#2a2132');txt(ctx,c.n,X+8,y+1,done?'#fff2c8':'#b4a6ae');
+  txs(ctx,c.d.toUpperCase(),X+100,y+2,done?'#857786':'#968896');
+  const right=done?'DONE':p?Math.min(p[0],p[1])+'/'+p[1]:T.n;txs(ctx,right,W-12-right.length*4,y+2,done?'#7fcf6a':p?'#ffd27a':T.c)});
+ /* reward ladder */
+ const RY=Y+24+D.length*13+5;txs(ctx,'REWARDS',X,RY,'#d8b070');
+ for(let l=1;l<=10;l++){const x=X+(l-1)*24,y=RY+9,got=lv>=l,note=({RELIC:'RELIC',TITLE:'TITLE',STARSILVER:'STAR'})[(MREWARD_NOTE[l]||'').split(' ')[0]]||'MATS';panel(x,y,22,20,got?'#2a2214':'#151019',got?'#ffd27a':UIC.edge);
+  txsC(ctx,String(l),x+11,y+3,got?'#ffd27a':'#857786');txsC(ctx,note,x+11,y+12,got?'#fff2c8':'#6a5e6c')}
+ /* titles */
+ const owned=Object.keys(META.titles.owned),TX=X+248;txs(ctx,'TITLE',TX,RY,'#d8b070');
+ if(!owned.length)txs(ctx,'EARN ONE AT LV 4',TX,RY+15,'#6a5e6c');
+ else if(sbtn('ttl',TX,RY+9,96,20,META.titles.eq||'NONE - CLICK',{col:META.titles.eq?'#ffd27a':null})){const L=[null].concat(owned);META.titles.eq=L[(L.indexOf(META.titles.eq)+1)%L.length];saveMeta();sfx('select')}
+ if(UI.back){sfx('back');uiExit()}uiEnd()}
+
 let hudTok=0;
 
 /* ============================== FLOW ============================== */
@@ -3564,7 +3697,7 @@ function step(dt){
  if(actP('mute')){AU.muted=!AU.muted;if(AU.master)AU.master.gain.value=AU.muted?0:.85}
  if(fadeDir>0){fadeA+=dt*2.6;if(fadeA>=1){fadeA=1;const cb=fadeCb;fadeCb=null;fadeDir=-1;cb&&cb()}}else if(fadeDir<0){fadeA-=dt*2;if(fadeA<=0){fadeA=0;fadeDir=0}}
  GT+=dt;
- if(mode==='shop'||mode==='locker'||mode==='charms'||mode==='endless'){if(!fadeCb)uiStep();updateParts(dt);return}
+ if(mode==='shop'||mode==='locker'||mode==='charms'||mode==='mastery'||mode==='endless'){if(!fadeCb)uiStep();updateParts(dt);return}
  if(mode==='title'||mode==='chapters'){titleT+=dt;playSong('title');if(!TP){TP=mkPlayer(W/2,226);TP.face=1}TP.wx=W/2-40;TP.wy=226;TP.anim='idle';rigUpdate(TP,dt);
   if(!fadeCb)uiStep();
   for(const q of parts)q.t+=dt;parts=parts.filter(q=>q.t<q.life);return}
@@ -3778,7 +3911,7 @@ function render(){ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.globalComp
  if(mode==='title'||mode==='chapters'){renderTitle();if(mode==='title')drawMenuMain();else drawChapters();drawFade();return}
  if(mode==='shop'){renderShop();drawFade();return}
  if(mode==='locker'){renderLocker();drawFade();return}
- if(mode==='charms'){renderCharms();drawFade();return}
+ if(mode==='mastery'){renderMastery();drawFade();return}if(mode==='charms'){renderCharms();drawFade();return}
  if(mode==='endless'){renderEndless();drawFade();return}
  if(mode==='end'){renderEnd();drawFade();return}
  const sh=cam.sh;CX=Math.round(cam.x+(sh>0?rr(-sh,sh):0));CY=Math.round(cam.y+(sh>0?rr(-sh,sh):0));

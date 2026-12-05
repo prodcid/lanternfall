@@ -180,5 +180,11 @@ patch_admin.apply(rep)
 import patch_coop2
 patch_coop2.apply(rep)
 
+# ===== EXPANSION step 1-2: progression foundation + world mastery =====
+import patch_prog
+patch_prog.apply(rep)
+import patch_mastery
+patch_mastery.apply(rep)
+
 open(dst, 'w', encoding='utf8').write(s)
 print('ok', len(s))

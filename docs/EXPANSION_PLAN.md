@@ -1,7 +1,9 @@
 # LANTERNFALL — Endgame Expansion Plan
 ### The Forgotten Depths · Relics · World Mastery
 
-Status: **plan, awaiting go-ahead.** Nothing below is built yet.
+Status: **steps 1–2 built (2026-12-06)** — `tools/patch_prog.py`, `tools/patch_mastery.py`. Next: step 3 (relics + Forge).
+
+Step 1–2 notes: par times in `MPAR` are first guesses, tune after real runs. Mastery L3/6/10 set `META.unlocks['relic:<ch>:<lv>']` — the Forge must honour these. Titles are earned/equipped but not yet shown to co-op mates.
 
 ---
 
