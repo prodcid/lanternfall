@@ -43,6 +43,10 @@ function gaGuest(i,st){const g=WD&&WD.gaunt&&WD.gaunt[i];if(!g||g.st===st)return
  if(NET.role==='host'&&WD.gaunt)WD.gaunt.forEach((g,i)=>{if(CS.ga[i]!==g.st){CS.ga[i]=g.st;netSend({t:'ga',li:WD.li,i,st:g.st})}})}}
 {const o=loadLevel;loadLevel=function(i){CS.ga=[];CS.plantSig='';return o(i)}}
 
+/* --- skins: re-announce my outfit whenever it changes (equip, loadouts, wipes) --- */
+CS.eqSig='';setInterval(()=>{if(!NET.on)return;const s=JSON.stringify(META.eq);if(s!==CS.eqSig){const first=!CS.eqSig;CS.eqSig=s;if(!first)netSend({t:'eq',eq:META.eq})}},500);
+{const o=netRecv;netRecv=function(d,c){if(d&&d.t==='hi')CS.eqSig=JSON.stringify(META.eq);if(!d||d.t!=='eq')return o(d,c);if(NET.role==='host')netSend(d,c);const id=d.from||c.peer;if(id===(NET.peer&&NET.peer.id))return;
+ const q=peerOf(id);q.eq=d.eq;if(q.p)try{q.p.look=mkLook(Object.assign({},STOCK,d.eq))}catch(e){}}}
 {const o=netRecv;netRecv=function(d,c){const T=d&&d.t;if(T!=='fx'&&T!=='pl'&&T!=='cr'&&T!=='ga')return o(d,c);
  if(NET.role==='host'&&T!=='ga')netSend(d,c);const id=d.from||c.peer;if(id===(NET.peer&&NET.peer.id))return;
  if(T==='pl'){const q=peerOf(id);q.plant=d.s===-2?null:{s:d.s,x:d.x,y:d.y,li:d.li,t:GT};return}
