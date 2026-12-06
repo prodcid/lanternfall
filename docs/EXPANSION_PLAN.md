@@ -320,3 +320,7 @@ These hold throughout:
 - 8 guns: 9mm pistol (free), .357 revolver, MP5, AK-47, AR-15, pump shotgun, .50 hand cannon, scoped bolt rifle (tokens 600–1,800).
 - 45 s rounds of pop-up paper / steel / bottle targets over three distances; head and centre-mass bonuses; score / 10 paid as tokens (cap 200 a round); best score saved.
 - The bar: beer (B) adds aim sway, double vision from 3, a tilting room from 6, cut off at 8; one drink wears off every 40 s. A line (N) gives 25 s of faster fire and reloads with shaky aim, then a 14 s crash; 45 s cooldown.
+
+
+### THE RANGE (rework, 2026-12-06) — tools/patch_range.py
+In-world, not a menu. Equipped gun (`META.guns.eq`) is drawn in the avatar's hand at 2x pixel scale, aims at the mouse, works in every level. LMB fires (hold for MP5/AK), RMB reloads; while a gun is out LMB/RMB leave the sword/spell (X/V still work). Bullets: wall holes, chests, crumbles, enemies, bosses at half damage. Range room `li 'G'` (camp station c:31): bartender (E = beer, max 8, sway + double vision), stock cabinet (bags, max 3), snort table (1.2s lock -> 25s high: faster fire/legs, then 14s crash), gun rack (E cycles, 1-8 buy/equip with tokens, 0 holsters), respawning targets/bottles/cans/crates/gong. Bullets are local-only in co-op.
