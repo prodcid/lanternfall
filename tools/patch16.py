@@ -199,6 +199,8 @@ import patch_mastery2
 patch_mastery2.apply(rep)
 import patch_secrets
 patch_secrets.apply(rep)
+import patch_range
+patch_range.apply(rep)
 
 open(dst, 'w', encoding='utf8').write(s)
 print('ok', len(s))

@@ -311,3 +311,12 @@ These hold throughout:
 - No in-run stat drafting. Builds are made at camp.
 - Every room is solo-completable. Co-op flags only add variants.
 - Old saves load without loss. New fields default safely.
+
+---
+
+## Side addition: THE RANGE (2026-12-06)
+
+`tools/patch_range.py` — a camp station (c:31) opening a self-contained shooting range screen (mode `range`). Guns exist only here; chapters and the Depths are untouched.
+- 8 guns: 9mm pistol (free), .357 revolver, MP5, AK-47, AR-15, pump shotgun, .50 hand cannon, scoped bolt rifle (tokens 600–1,800).
+- 45 s rounds of pop-up paper / steel / bottle targets over three distances; head and centre-mass bonuses; score / 10 paid as tokens (cap 200 a round); best score saved.
+- The bar: beer (B) adds aim sway, double vision from 3, a tilting room from 6, cut off at 8; one drink wears off every 40 s. A line (N) gives 25 s of faster fire and reloads with shaky aim, then a 14 s crash; 45 s cooldown.
