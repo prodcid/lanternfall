@@ -197,6 +197,8 @@ import patch_relic2
 patch_relic2.apply(rep)
 import patch_mastery2
 patch_mastery2.apply(rep)
+import patch_secrets
+patch_secrets.apply(rep)
 
 open(dst, 'w', encoding='utf8').write(s)
 print('ok', len(s))
